@@ -25,7 +25,8 @@ When `.roots` coordinates **many repos** (working_mode `workspace`):
 | 🌲 **Forest** | the whole workspace (all repos) |
 | 🌳 **Grove** | a product / suite (cluster of Trees) |
 | 🪵 **Tree** | a repo |
-| 🌿 **Branch** | a git branch / worktree |
+| ⬛ **Trunk** | the deploy branches (`main`, `17.0`…) — never dry |
+| 🌿 **Branch** | a git branch / worktree — a task branch fruits, dries and falls (*autopoda*) |
 | 🍃 **Folio** (`folios/`) | the **leaf kept**: a document turned outward — published, exposed, seen |
 | 🍂 **Leaf** (`workbench/leaves/`) | the **leaf shed**: an ephemeral session artifact, hanging from a task, *designed to fall* |
 
@@ -107,7 +108,7 @@ Read **by layers, not everything**: L0 index → L1 active slice → L2 domain d
 ## 8. Toolkit (`scripts/` · `skills/` · `tools/`)
 
 The `.roots` lives on top of a substrate of repos; the seed ships with tools that mount and visualize it:
-- **`scripts/`** — `setup-module.sh`, `setupbranch.sh`, `dashboard.sh` (the **bare + worktrees** pattern: one `.bare` per Tree, one worktree per Branch), plus the coordination trio: `sync-lock.sh` (worktrees), **`work-claim.sh`** (the work), `leaf-fall.sh` (litter), and `roots-upstream.sh` (contributions); plus the two that read the **whole** forest: **`roots-report.py`** (every Tree x Branch, ranked by what can still be lost) and **`roots-seed-audit.py`** (which distributed copies are forks, not merely stale).
+- **`scripts/`** — `setup-module.sh`, `setupbranch.sh`, `dashboard.sh` (the **bare + worktrees** pattern: one `.bare` per Tree, one worktree per Branch), plus the coordination trio: `sync-lock.sh` (worktrees), **`work-claim.sh`** (the work), `leaf-fall.sh` (litter), **`autopoda.sh`** (old branches: prune at 14 days, fall at 90, a ring per branch), and `roots-upstream.sh` (contributions); plus the two that read the **whole** forest: **`roots-report.py`** (every Tree x Branch, ranked by what can still be lost) and **`roots-seed-audit.py`** (which distributed copies are forks, not merely stale).
 - **`skills/`** — **shared** library of strategies (Odoo module merging, md→PDF reporting) and the **community family**: `roots-suggest` · `roots-issue` · `roots-pr` · `roots-triage`, plus the **forest pair**: `roots-report` · `roots-seed-audit`.
 - **`agents/`** — **base library** of subagents generic enough to carry across projects. Three layers: **store** (`<repo>/.roots/agents/`, versioned) → **activation** (`<repo>/.claude/agents/` for Claude Code, `<repo>/.codex/agents/*.toml` generated for Codex — local) → **base** (here). Nothing is preloaded: you import on demand. Anything promoted here is scrubbed — the seed is a public repo.
 - **`tools/forest-dashboard/`** — navigable viewer that reads the `.roots` and maps them to an Odoo backend.

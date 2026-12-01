@@ -152,19 +152,40 @@
    "category": "metaphor",
    "see_also": [
     "tree",
-    "branch-primitive"
+    "branch-primitive",
+    "trunk",
+    "autopoda"
    ],
    "en": {
     "term": "Branch",
-    "def": "A git branch / worktree of a Tree (e.g. `17.0`, `mapdev`). One worktree per branch under the bare+worktrees pattern."
+    "def": "A git branch / worktree of a Tree (e.g. `claude/<task>`, `mapdev`). One worktree per branch under the bare+worktrees pattern. A **task** branch has a life cycle — it buds, fruits, dries, is pruned and falls (see *autopoda*); the deploy branches are not branches in that sense: they are the **Trunk**."
    },
    "es": {
     "term": "Branch (Rama)",
-    "def": "Un git branch / worktree de un Tree (ej. `17.0`, `mapdev`). Un worktree por branch bajo el patrón bare+worktrees."
+    "def": "Un git branch / worktree de un Tree (ej. `claude/<tarea>`, `mapdev`). Un worktree por branch bajo el patrón bare+worktrees. Una rama **de tarea** tiene ciclo de vida — brota, fructifica, se seca, se poda y cae (ver *autopoda*); las ramas de deploy no son ramas en ese sentido: son el **Tronco**."
    },
    "fr": {
     "term": "Branch (Branche)",
-    "def": "Une branche / un worktree git d'un Tree (ex. `17.0`, `mapdev`). Un worktree par branche selon le motif bare+worktrees."
+    "def": "Une branche / un worktree git d'un Tree (ex. `claude/<tâche>`, `mapdev`). Un worktree par branche selon le motif bare+worktrees. Une branche **de tâche** a un cycle de vie — elle bourgeonne, fructifie, sèche, est élaguée et tombe (voir *autopoda*) ; les branches de déploiement ne sont pas des branches en ce sens : elles sont le **Tronc**."
+   }
+  },
+  "trunk": {
+   "category": "metaphor",
+   "see_also": [
+    "branch",
+    "autopoda"
+   ],
+   "en": {
+    "term": "Trunk",
+    "def": "The **deploy branches** of a Tree (`main`, `17.0`, `19.0`, `lab`…): what production checks out. The trunk lives as long as the Tree and **never dries** — that is the whole difference with a Branch, which is born for a task and is designed to fall. Naming it is what lets a shedding rule exist without risk: without the word, *\"merged and inactive for 14 days\"* would also describe `17.0` on a quiet month."
+   },
+   "es": {
+    "term": "Trunk (Tronco)",
+    "def": "Las **ramas de deploy** de un Tree (`main`, `17.0`, `19.0`, `lab`…): lo que producción tiene checkouteado. El tronco vive lo que vive el Tree y **nunca se seca** — esa es toda la diferencia con una Rama, que nace para una tarea y está hecha para caer. Nombrarlo es lo que permite una regla de caída sin riesgo: sin la palabra, *«integrada y sin actividad hace 14 días»* también describe a `17.0` en un mes tranquilo."
+   },
+   "fr": {
+    "term": "Trunk (Tronc)",
+    "def": "Les **branches de déploiement** d'un Tree (`main`, `17.0`, `19.0`, `lab`…) : ce que la production a en checkout. Le tronc vit autant que le Tree et **ne sèche jamais** — c'est toute la différence avec une Branche, née pour une tâche et faite pour tomber. Le nommer permet une règle de chute sans risque : sans le mot, *« intégrée et inactive depuis 14 jours »* décrirait aussi `17.0` pendant un mois calme."
    }
   },
   "folio": {
@@ -1196,6 +1217,84 @@
    "fr": {
     "term": "chute des feuilles",
     "def": "Le balayage planifié des artefacts éphémères : `leaf-fall.sh` `status` (litière au sol de la Forêt) · `sweep` (vers le `leaves/` du jour) · `compost [jours]`. Recadrer le nettoyage comme une **saison** plutôt que comme *ranger le désordre* est ce qui le fait advenir — et **l'hygiène avertit, elle ne bloque pas**."
+   }
+  },
+  "autopoda": {
+   "category": "lifecycle",
+   "see_also": [
+    "trunk",
+    "fruited",
+    "no-light",
+    "ring",
+    "leaf-fall"
+   ],
+   "en": {
+    "term": "autopoda (branch shedding)",
+    "def": "*Cladoptosis*: a tree drops on its own the branches that stopped producing, without wounding the trunk. `autopoda.sh` does it for the worktrees of a Tree, daily: **bud → alive → fruited/pollinated → dry → prune** (`git worktree remove`, ≥ 14 days without light: frees the disk, reversible) **→ fall** (local ref deleted, ≥ 90 days, only if the remote has the same tip) **→ ring**. Dry = six criteria at once: fruited or pollinated · no light · clean · no owner (claim) · free (no process inside) · not trunk. The remote branch stays as the memory of the code. *leaf fall* one level up."
+   },
+   "es": {
+    "term": "autopoda",
+    "def": "*Cladoptosis*: el árbol suelta solo las ramas que dejaron de producir, sin herir el tronco. `autopoda.sh` lo hace con los worktrees de un Tree, todos los días: **brote → viva → fructificó/polinizó → seca → poda** (`git worktree remove`, ≥ 14 días sin luz: libera disco, reversible) **→ caída** (se borra la ref local, ≥ 90 días, sólo si el remoto tiene el mismo tip) **→ anillo**. Seca = seis criterios a la vez: fructificó o polinizó · sin luz · limpia · sin dueño (claim) · libre (ningún proceso adentro) · no es tronco. La rama del remoto queda como memoria del código. La *caída de hoja*, un nivel arriba."
+   },
+   "fr": {
+    "term": "autopoda (chute des branches)",
+    "def": "*Cladoptose* : l'arbre lâche de lui-même les branches qui ne produisent plus, sans blesser le tronc. `autopoda.sh` le fait chaque jour pour les worktrees d'un Tree : **bourgeon → vivante → fructifiée/pollinisée → sèche → élagage** (`git worktree remove`, ≥ 14 jours sans lumière : libère le disque, réversible) **→ chute** (ref locale supprimée, ≥ 90 jours, seulement si le distant a le même tip) **→ cerne**. Sèche = six critères à la fois : fructifiée ou pollinisée · sans lumière · propre · sans propriétaire (claim) · libre (aucun processus dedans) · pas le tronc. La branche distante reste comme mémoire du code. La *chute des feuilles*, un niveau plus haut."
+   }
+  },
+  "fruited": {
+   "category": "lifecycle",
+   "see_also": [
+    "autopoda",
+    "trunk"
+   ],
+   "en": {
+    "term": "fruited / pollinated",
+    "def": "How a branch's work reached the **trunk**. **Fruited**: its tip is an ancestor of `origin/<trunk>` (merge or fast-forward). **Pollinated**: its *content* arrived by cherry-pick or squash — the commits differ, but `git cherry` finds every patch already in the trunk (no `+` line). Both mean the branch already gave what it had; anything else (a `+` patch left) means it still carries work, and it never dries on its own. Always measured after a `fetch`: a failed fetch may only make it prune *less*."
+   },
+   "es": {
+    "term": "fructificó / polinizó",
+    "def": "Cómo llegó el trabajo de una rama al **tronco**. **Fructificó**: su tip es ancestro de `origin/<tronco>` (merge o fast-forward). **Polinizó**: su *contenido* llegó por cherry-pick o squash — los commits son otros, pero `git cherry` encuentra cada parche ya en el tronco (ninguna línea `+`). Las dos dicen que la rama ya dio lo que tenía; cualquier otra cosa (queda un parche `+`) es que todavía lleva trabajo, y nunca se seca sola. Siempre se mide después de un `fetch`: un fetch fallido sólo puede hacer podar *menos*."
+   },
+   "fr": {
+    "term": "fructifiée / pollinisée",
+    "def": "Comment le travail d'une branche a atteint le **tronc**. **Fructifiée** : son tip est un ancêtre de `origin/<tronc>` (merge ou fast-forward). **Pollinisée** : son *contenu* est arrivé par cherry-pick ou squash — les commits diffèrent, mais `git cherry` retrouve chaque patch dans le tronc (aucune ligne `+`). Les deux disent que la branche a déjà donné ce qu'elle avait ; sinon (il reste un patch `+`) elle porte encore du travail et ne sèche jamais seule. Toujours mesuré après un `fetch` : un fetch raté ne peut que faire élaguer *moins*."
+   }
+  },
+  "no-light": {
+   "category": "lifecycle",
+   "see_also": [
+    "autopoda"
+   ],
+   "en": {
+    "term": "no light",
+    "def": "A branch without activity: no commit and no **reflog entry** (checkout, commit, reset, merge) in its worktree for N days. Measured by the date of the last reflog *entry*, **never by file mtimes**: `git status` rewrites the index, and `logs/HEAD` gets touched without a new entry — both once \"revived\" 60 branches idle for two weeks, and the checker itself was doing it."
+   },
+   "es": {
+    "term": "sin luz",
+    "def": "Una rama sin actividad: ni commit ni **entrada de reflog** (checkout, commit, reset, merge) en su worktree durante N días. Se mide por la fecha de la última *entrada* del reflog, **nunca por mtimes de archivos**: `git status` reescribe el index y `logs/HEAD` se toca sin entrada nueva — las dos cosas «revivieron» una vez 60 ramas quietas hacía dos semanas, y lo hacía el propio verificador."
+   },
+   "fr": {
+    "term": "sans lumière",
+    "def": "Une branche sans activité : ni commit ni **entrée de reflog** (checkout, commit, reset, merge) dans son worktree depuis N jours. Mesuré par la date de la dernière *entrée* du reflog, **jamais par les mtimes de fichiers** : `git status` réécrit l'index et `logs/HEAD` est touché sans nouvelle entrée — les deux ont un jour « ressuscité » 60 branches inactives depuis deux semaines, et c'était le vérificateur lui-même."
+   }
+  },
+  "ring": {
+   "category": "lifecycle",
+   "see_also": [
+    "autopoda",
+    "leaf-fall"
+   ],
+   "en": {
+    "term": "ring",
+    "def": "The permanent record a pruned or fallen branch leaves: one line in `.roots/journal/autopoda.log` (**versioned**) — date · tree · PRUNE/FALL · branch · tip · where it fruited · days · GB recovered — plus a summary per run. The worktree and the local ref go; the ring stays, and with the tip the branch can always be brought back (`git branch <name> <tip>`). Like a trunk's growth rings: the history is in the wood, not in the branches."
+   },
+   "es": {
+    "term": "anillo",
+    "def": "El registro permanente que deja una rama podada o caída: una línea en `.roots/journal/autopoda.log` (**versionado**) — fecha · tree · PODA/CAÍDA · rama · tip · dónde fructificó · días · GB recuperados — más un resumen por corrida. Se van el worktree y la ref local; el anillo queda, y con el tip la rama siempre se puede traer de vuelta (`git branch <nombre> <tip>`). Como los anillos del tronco: la historia está en la madera, no en las ramas."
+   },
+   "fr": {
+    "term": "cerne",
+    "def": "La trace permanente que laisse une branche élaguée ou tombée : une ligne dans `.roots/journal/autopoda.log` (**versionné**) — date · tree · PRUNE/FALL · branche · tip · où elle a fructifié · jours · Go récupérés — plus un résumé par passage. Le worktree et la ref locale partent ; le cerne reste, et avec le tip la branche peut toujours revenir (`git branch <nom> <tip>`). Comme les cernes du tronc : l'histoire est dans le bois, pas dans les branches."
    }
   },
   "work-semaphore": {

@@ -7,10 +7,20 @@
 > **distributed copy** and out of date with respect to the canonical (compare the `Version` field /
 > changelog). The seed evolves — do not assume this copy is the latest. See § "Sync with the canonical upstream".
 
-**Version:** 1.34
+**Version:** 1.35
 
 **Changelog:**
 
+- **1.35** (1 December 2026) — **Autopoda: the Tree sheds its old branches by itself — and the vocabulary gains the TRUNK.**
+  `leaf-fall` one level up. A forest workspace that mounts every task as a worktree grows without bound (measured: one
+  Tree, 148 worktrees, 104 G, the disk full). New `scripts/autopoda.sh status|prune|fall <tree>` (dry-run unless `--apply`,
+  meant for a daily cron): a branch is **dry** when it fruited or pollinated (its work is in the trunk) · has no light
+  (≥ 14 days without a commit or reflog entry) · is clean · has no owner (claim) · is free (no process inside) · is not
+  trunk — then its worktree is **pruned** (reversible); after ≥ 90 days the local ref **falls**, only if the remote holds
+  the same tip (pushed first otherwise). Every prune/fall leaves a **ring** in `.roots/journal/autopoda.log` with the GB
+  recovered. New terms: **Trunk** (deploy branches — never dry), *autopoda*, *fruited / pollinated*, *no light*, *ring*.
+  First case (one Tree, 3 runs): 63 worktrees pruned (43.7 G) and 35 refs fallen, all verified on the remote. Adds `journal/autopoda.log`;
+  otherwise does not change the `.roots/` format. § *Autopoda — the branch level that falls*.
 - **1.34** (19 November 2026) — **Florum nudge at session start: `htree.py florum --pending`.** Votes were not in
   anyone's path: a Florum had topics and zero votes. Now the `session-start` hook (step 13) runs `florum --pending` once:
   ONE line if open proposals wait for your vote, nothing otherwise, and silent on any error (no credentials, no network,
@@ -677,6 +687,7 @@ The `.roots/` structure is **tool-agnostic** and stands on its own, but persiste
 | `setupbranch.sh` | Adds a worktree for a branch (auto-detects existing/new) |
 | `dashboard.sh` | Launches the viewer (`tools/forest-dashboard`) pointing at the workspace |
 | `leaf-fall.sh` | Leaf fall: `status` · `sweep` · `compost` over `workbench/leaves/` (§ *Workbench*). **Warns, never blocks** |
+| `autopoda.sh` | Branch shedding: `status` · `prune` · `fall` `<tree>` — dry worktrees pruned at 14 days, local refs fall at 90, each leaving a ring with the GB recovered (§ *Autopoda*). Dry-run unless `--apply` |
 | `work-claim.sh` | Work semaphore: `check` (`--self` probes the prober) · `take` · `touch` · `release` · `list` |
 | `sync-lock.sh` | Sync semaphore over a Tree's worktrees: `check` · `acquire` · `release` · `list` |
 | `roots-upstream.sh` | Contributions up to the public seed: `check` · `scrub` · `issue` · `url` (§ *Contributing to the upstream*) |
@@ -732,7 +743,8 @@ The metaphor starts at `.roots` and goes up:
 | **Forest** | the whole workspace — all coordinated repos | the folder that contains the repos |
 | **Grove** | a **product/suite**: a cluster of Trees with a common function | Meli · OCAPI · GeoEcon |
 | **Tree** | a **repo** (mounted bare+worktrees) | `meli_oerp`, `geoecon_map` |
-| **Branch** | a git branch / worktree of the Tree | `17.0`, `mapdev` |
+| **Trunk** | the Tree's **deploy branches** — what production checks out; lives as long as the Tree, **never dries** | `main`, `17.0`, `lab` |
+| **Branch** | a git branch / worktree of the Tree — a **task** branch is born, fruits and is designed to fall (§ *Autopoda*) | `claude/<task>`, `mapdev` |
 | **Folio** (`folios/`) | the **leaf kept**: a document turned outward — published, exposed, seen | a landing page, a manual, a release note |
 | **Leaf** (`workbench/leaves/`) | the **leaf shed**: an *ephemeral* session artifact; hangs from a Branch (a task), never from the Forest | a DOM snapshot, a verification capture, a raw API dump |
 
@@ -1591,6 +1603,74 @@ Both are *leaves*, and the difference is **where they face**:
 
 A folio is a leaf **kept**; a leaf in `leaves/` is a leaf **shed**. Both close the same cycle from
 opposite ends: *material in → memory down → structure up → leaf out → reception back down.*
+
+---
+
+## Autopoda — the branch level that falls
+
+*Leaf fall* clears what a session leaves on the ground. One level up the same thing happens to whole
+branches: every task gets its worktree, the task ends, and the worktree stays — a full checkout,
+often with its own virtualenv and build output. Measured on one Tree: **148 worktrees, 104 G**, and a
+disk that filled up and froze the machine. Nobody deletes them by hand, because deleting *feels*
+like losing work. Botany already solved it: **cladoptosis** — a tree drops, by itself, the branches
+that stopped producing, closes the wound, and the trunk is never touched.
+
+### Trunk and Branch
+
+A shedding rule needs a word the vocabulary did not have. **Trunk** = the Tree's deploy branches
+(`main`, `17.0`, `19.0`, `lab`…): what production checks out; it lives as long as the Tree and **never
+dries**. **Branch** = a task branch (`claude/<task>`): it is born for one piece of work and is
+**designed to fall**. Without the distinction, *"merged and idle for 14 days"* also describes `17.0`
+in a quiet month.
+
+### The cycle
+
+**bud** (branch + worktree) → **alive** (commits, a claim) → **fruited / pollinated** (its work is in
+the trunk) → **dry** → **prune** (`git worktree remove`: frees the disk, **reversible** — the branch
+is still in the bare) → **fall** (the *local* ref is deleted) → **ring** (a permanent line in the
+memory).
+
+### Dry = six criteria, all at once
+
+| # | Criterion | Measured as |
+|---|---|---|
+| 1 | **fruited or pollinated** | tip is an ancestor of `origin/<trunk>` (*fruited*), or `git cherry` finds every patch already in it (*pollinated*: cherry-pick / squash). After a `fetch`; a failed fetch can only prune *less* |
+| 2 | **no light** | no commit and no **reflog entry** in the worktree for ≥ `PRUNE_DAYS` (14). **Never file mtimes**: `git status` rewrites the index, `logs/HEAD` is touched without a new entry — both once "revived" 60 idle branches, and the checker itself was the one touching them |
+| 3 | **clean** | `git status` empty; ignored files only regenerable ones (`__pycache__/`, `*.pyc`) |
+| 4 | **no owner** | no work claim (`.claims/*.claim`) names the branch |
+| 5 | **free** | no process has its `cwd` inside the worktree |
+| 6 | **not trunk** | deploy branches never dry |
+
+A branch whose work never reached the trunk (a `+` patch left) **never dries on its own** — it is
+reported, not touched.
+
+### Fall — the memory stays on the remote
+
+A pruned branch **falls** when it has also been ≥ `FALL_DAYS` (90) without light **and the remote
+holds the same tip** — if it does not, it is pushed first; no verified remote, no fall. Only the local
+ref goes: the remote branch is the memory of the code and costs zero local bytes. With the tip from
+the ring, `git branch <name> <tip>` brings it back.
+
+### The ring
+
+Each prune and each fall writes one line to **`.roots/journal/autopoda.log` (versioned)** — date ·
+tree · PRUNE/FALL · branch · tip · where it fruited · days · GB recovered — plus a summary per run.
+The worktree and the ref go; **the ring stays**, like a trunk's growth rings: the history is in the
+wood, not in the branches.
+
+### Running it
+
+```bash
+scripts/autopoda.sh status <tree>            # what is dry, and why each other branch stays
+scripts/autopoda.sh prune  <tree> --apply    # prune dry worktrees (dry-run without --apply)
+ONLY=<branch> scripts/autopoda.sh fall <tree> --apply   # one case first, then the batch
+# daily cron, one line per Tree:
+23 4 * * * cd <forest> && scripts/autopoda.sh prune <tree> --apply; scripts/autopoda.sh fall <tree> --apply
+```
+
+Env: `FOREST`, `CLAIM_DIR`, `PRUNE_DAYS`, `FALL_DAYS`, `TRUNK` (deploy branches), `FALL_GLOB`
+(default `refs/heads/claude/*`). **Precision before the batch:** pilot one Tree, verify the first
+unattended run (rings, remote tips, no session complaining about a vanished worktree), then extend.
 
 ---
 

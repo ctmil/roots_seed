@@ -22,6 +22,7 @@ The `.roots/` memory does not live in thin air: it lives in repos. These scripts
 | `folio_design.py` | **Parametric design by layers** on a Folio board (reuses `htree.py` profiles): `works` · `work-new` · `spec design.json` · `templates` · `generate` · `results` · scenes (`scenes` · `scene-new` · `scene-layer`) · sketchbooks (`sketchbooks` · `sketchbook-new` · `page-new`) (writes dry-run unless `--yes`). Skill: `skills/folio-design.md` |
 | `htree.py` | **Task boards** (OCAPI htree gateway), several at once: `credentials` (form; verifies before saving; keeps `.htree.env` out of git) · `check` · `whoami` · `projects` · `tasks [ID]` · `new`/`comment`/`set` · `attach` · `florum`/`vote` · Studio `pieces`/`piece new` (writes dry-run unless `--yes`). Stdlib only. Skill: `skills/htree-tasks.md` |
 | `leaf-fall.sh` | **Leaf fall**: `status` (litter on the Forest floor) · `sweep` (into `workbench/leaves/<date>-<front>/`) · `compost [days]`. Warns, never blocks |
+| `autopoda.sh` | **Branch shedding** (leaf fall one level up): `status`/`prune`/`fall <tree>`. Dry = fruited or pollinated · no light ≥ 14 d · clean · no claim · no process inside · not trunk ⇒ worktree pruned (reversible); ≥ 90 d ⇒ local ref falls, only if the remote has the same tip. A ring per branch in `.roots/journal/autopoda.log`. Dry-run unless `--apply`; daily cron |
 | `roots-upstream.sh` | **Contribute upstream**: `check` (capability ladder) · `scrub` (public-hygiene pass) · `issue` · `url`. Refuses to publish without `--yes` |
 
 ## Bootstrap on macOS
