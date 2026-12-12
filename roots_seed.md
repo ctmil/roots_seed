@@ -7,10 +7,25 @@
 > **distributed copy** and out of date with respect to the canonical (compare the `Version` field /
 > changelog). The seed evolves — do not assume this copy is the latest. See § "Sync with the canonical upstream".
 
-**Version:** 1.35
+**Version:** 1.36
 
 **Changelog:**
 
+- **1.36** (12 December 2026) — **A memory that does not fit is not delivered — and a rule the human pinned is not the agent's to rewrite.**
+  Two gaps in 1.19's delivery layer, both found by comparing the seed with a self-curating agent memory (Hermes Agent):
+  **(1) The index has a load budget.** The one file a harness loads every session so the agent knows what memory exists
+  is cut at a whole line when it outgrows its budget — nothing fails, the tail is simply never read. Measured on one live
+  forest: **271 lines, of which 125 were loaded; 146 entries written, committed and delivered to nobody.** The budget was
+  **25,000 CHARACTERS** (the same 125 lines are 24,969 characters and 26,023 UTF-8 bytes — counting bytes puts the cut in
+  the wrong place). **(2) Provenance + human lock.** A rule the human dictated and a note an agent wrote on its own
+  initiative look identical on disk, and an agent that "improves" its memory rewrites both. Two optional front-matter
+  keys: `origin: human | asked | unasked` and `lock: human` (+ `lock_hash`, written by the human with `--stamp`, so a
+  memory directory **outside git** can still detect an edit). New read-only `scripts/roots-memory-check.py` (+ skill):
+  says **at which line the index is cut**, how many entries never arrive and which are longest; and lists every locked
+  file whose body changed, has uncommitted edits, or was touched by recent commits. **It warns, it never blocks**
+  (invariant 1). Its first run was a control that could fail — it had to report the cut at line 126, as measured by
+  hand. Does not change the `.roots/` format (the keys are optional). § *The delivery layer* → *The index budget* and
+  *Provenance and the human lock*.
 - **1.35** (1 December 2026) — **Autopoda: the Tree sheds its old branches by itself — and the vocabulary gains the TRUNK.**
   `leaf-fall` one level up. A forest workspace that mounts every task as a worktree grows without bound (measured: one
   Tree, 148 worktrees, 104 G, the disk full). New `scripts/autopoda.sh status|prune|fall <tree>` (dry-run unless `--apply`,
@@ -1058,6 +1073,51 @@ whole series.
 **Context guard.** Until it existed, the only signal that the context was full was **the compaction,
 already done**: the warning arrived after the damage. Two thresholds (warn / cut), the measurement
 delegated to a script instead of duplicated, and — like everything here — **it does not block**.
+
+### The index budget — a memory that does not fit is not delivered
+
+*(1.36)* The deliveries above assume that what is written **arrives**. One more failure has the same
+shape and no hook catches it: the **memory index** — the single file a harness loads every session so
+the agent knows which memories exist — has a **load budget**, and past it the harness cuts at a whole
+line and loads the head. Nothing errors; the tail is never read. Measured on one live forest: an index
+of 271 lines of which **125 were loaded** — 146 entries written, committed, and delivered to nobody,
+while everything still *looked* written down.
+
+- **The budget is in characters, not bytes** (in the measured harness: 25,000 characters of whole
+  lines joined by newlines, and at most 200 lines). Accents and emoji make bytes and characters
+  diverge, and a byte count puts the cut in the wrong place. Other harnesses have other numbers:
+  measure yours once, then pass them.
+- **An index line is a POINTER, not the fact.** One line per memory, short (≈ 200 characters), with
+  the detail in the memory's own file. Entries that tell the whole story in the index are what pushes
+  the rest out.
+- **Measure it, don't trust it:** `scripts/roots-memory-check.py --index <file>` (or `--claude` for
+  Claude Code's auto-memory) reports the line where the cut falls, how many entries never arrive and
+  the longest ones. It **warns and never blocks**; trimming is a human decision, and consolidating is a
+  separate job (archive, never delete — and with a commit).
+
+### Provenance and the human lock
+
+*(1.36)* A rule the human dictated and a note an agent wrote on its own initiative look identical on
+disk, and an agent that "improves" its memory will rewrite both. Two **optional** front-matter keys
+make the difference visible — at the top level, or inside an existing `metadata:` block if the
+harness has a schema:
+
+```yaml
+origin: human      # human = dictated by the human · asked = written by an agent when asked
+                   # unasked = written by an agent on its own initiative
+lock: human        # pinned: no agent rewrites it — to change it, ask the human
+lock_hash: sha256:3ee4015eeebb   # written by `roots-memory-check.py --stamp FILE` (a HUMAN action)
+```
+
+- **`lock: human` is a contract for agents:** read it, cite it, never edit it; propose the change
+  instead. The `--stamp` that pins a file is run by the human, on purpose — an agent that stamps its
+  own notes has turned the lock into decoration.
+- **`lock_hash` is what makes the lock checkable outside git.** Harness memory directories are often
+  not repositories; the hash of the body (whitespace-normalised) is the only evidence there. Inside
+  git, the check adds uncommitted changes and the commits that touched the file in the last N days —
+  listed for a human to judge, because the human may have made them.
+- **`origin` measures how much of the memory nobody asked for.** It is not a quality judgement; it is
+  the number that tells you whether a curation pass is due.
 
 ### Where this leaves the written hooks
 

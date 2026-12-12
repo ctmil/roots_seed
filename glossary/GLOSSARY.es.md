@@ -72,6 +72,8 @@
 | **glossary.md (por-módulo)** | El glosario de dominio de un `.roots/`: términos específicos del proyecto, escritos en el idioma de trabajo del deployment. Distinto del `glossary/` multilingüe del seed con el vocabulario Forest. | sistema de glosario · context.md |
 | **workbench/** | La **mesa de trabajo local** dentro de `.roots/`: material crudo que aporta la persona, borradores que produce el agente, assets pesados y `leaves/`. Vive dentro de `.roots/` justamente para **no mezclarse con lo versionado visible**, y está **entera fuera de git**. Nada durable vive sólo acá. Si algo de la mesa merece versionarse, **se muda** afuera — nunca se excepciona el ignore. *(Corregido en 1.19: hasta entonces se describía como carpeta del usuario con ignore selectivo, que es lo contrario del uso real y llena el repo en silencio.)* | Hoja (leaves/) · collective/ · caída de hoja |
 | **collective/** | Memoria permanente de las influencias/referencias de terceros que nutren al proyecto (personas, ideas, sitios, obras, organizaciones, libros), con atribución. La contraparte permanente del `workbench/`. | workbench/ |
+| **Index budget (Presupuesto del índice)** | El tope de carga del ÍNDICE de memoria que el harness lee en cada sesión (medido una vez: 25.000 caracteres / 200 líneas). Pasado ese tope, el harness corta en una línea entera y la cola no se entrega nunca, sin error. Se mide en CARACTERES, no en bytes. Una línea del índice es un puntero (≈ 200 caracteres); el hecho vive en su archivo. Lo chequea `roots-memory-check.py`. | Human lock (Candado humano, `lock: human`) |
+| **Human lock (Candado humano, `lock: human`)** | Clave opcional del front-matter que fija una memoria o skill: ningún agente la reescribe; para cambiarla, se le pide al humano. `lock_hash` (lo escribe el humano con `roots-memory-check.py --stamp`) permite detectar ediciones fuera de git. Su hermana `origin: human \| asked \| unasked` registra quién la escribió y si alguien lo pidió. | Index budget (Presupuesto del índice) |
 
 ## Distribución del seed
 
@@ -133,4 +135,4 @@
 | **ficha de entidad** | En la receta narrativa, un archivo por entidad (`kind: PC \| NPC \| scene \| item \| faction \| concept`) — la ficha 'card', vinculada en el grafo narrativo `relations.json`. | worldbible/ · skill de personaje ≡ skill de IA · relations[] |
 
 ---
-<!-- 72 terms · primary_lang=en · languages=en,es,fr -->
+<!-- 74 terms · primary_lang=en · languages=en,es,fr -->

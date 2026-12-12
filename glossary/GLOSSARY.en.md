@@ -72,6 +72,8 @@
 | **glossary.md (per-module)** | The domain glossary of a single `.roots/`: project-specific terms, written in the deployment's working language. Distinct from the seed's multilingual `glossary/` of Forest vocabulary. | glossary system · context.md |
 | **workbench/** | The **local work surface** inside `.roots/`: raw material the human shares, drafts the agent produces, heavy assets, and `leaves/`. It lives inside `.roots/` precisely so it does not mix with the visible versioned tree, and it is **entirely out of git**. Nothing durable lives only here. If something on the surface deserves versioning, it is **moved out** — never whitelisted back in. *(Corrected in 1.19: until then it was described as the user's folder with a selective ignore, which is the opposite of real use and silently fills a repo.)* | Leaf (leaves/) · collective/ · leaf fall |
 | **collective/** | Permanent memory of the third-party influences/references that feed the project (people, ideas, sites, works, organizations, books), with attribution. The permanent counterpart of `workbench/`. | workbench/ |
+| **Index budget** | The load budget of the memory INDEX a harness reads every session (measured once: 25,000 characters / 200 lines). Past it the harness cuts at a whole line and the tail is never delivered, with no error. Measured in CHARACTERS, not bytes. An index line is a pointer (≈ 200 chars); the fact lives in its own file. Checked by `roots-memory-check.py`. | Human lock (`lock: human`) |
+| **Human lock (`lock: human`)** | Optional front-matter key that pins a memory or skill: no agent rewrites it; to change it, ask the human. `lock_hash` (written by the human with `roots-memory-check.py --stamp`) makes edits detectable outside git. Its sibling `origin: human \| asked \| unasked` records who wrote it and whether anyone asked. | Index budget |
 
 ## Seed distribution
 
@@ -133,4 +135,4 @@
 | **entity card** | In the narrative recipe, one file per entity (`kind: PC \| NPC \| scene \| item \| faction \| concept`) — the 'card' sheet, linked into the `relations.json` narrative graph. | worldbible/ · character skill ≡ AI skill · relations[] |
 
 ---
-<!-- 72 terms · primary_lang=en · languages=en,es,fr -->
+<!-- 74 terms · primary_lang=en · languages=en,es,fr -->

@@ -72,6 +72,8 @@
 | **glossary.md (par module)** | Le glossaire de domaine d'un `.roots/` : termes spécifiques au projet, rédigés dans la langue de travail du déploiement. Distinct du `glossary/` multilingue du seed (vocabulaire Forest). | système de glossaire · context.md |
 | **workbench/** | L'**établi local** à l'intérieur de `.roots/` : matière brute partagée par l'humain, brouillons produits par l'agent, ressources lourdes et `leaves/`. Il vit dans `.roots/` précisément pour **ne pas se mêler à l'arbre versionné visible**, et il est **entièrement hors de git**. Rien de durable ne vit seulement ici. Si quelque chose sur l'établi mérite d'être versionné, on le **déplace** dehors — jamais d'exception dans le `.gitignore`. *(Corrigé en 1.19 : il y était décrit comme le dossier de l'utilisateur avec un ignore sélectif, l'inverse de l'usage réel.)* | Feuille (leaves/) · collective/ · chute des feuilles |
 | **collective/** | Mémoire permanente des influences/références tierces qui nourrissent le projet (personnes, idées, sites, œuvres, organisations, livres), avec attribution. La contrepartie permanente du `workbench/`. | workbench/ |
+| **Index budget (Budget de l'index)** | La limite de chargement de l'INDEX de mémoire que le harness lit à chaque session (mesurée une fois : 25 000 caractères / 200 lignes). Au-delà, le harness coupe sur une ligne entière et la fin n'est jamais livrée, sans erreur. Mesurée en CARACTÈRES, pas en octets. Une ligne d'index est un pointeur (≈ 200 caractères) ; le fait vit dans son propre fichier. Vérifié par `roots-memory-check.py`. | Human lock (Verrou humain, `lock: human`) |
+| **Human lock (Verrou humain, `lock: human`)** | Clé optionnelle du front-matter qui fige une mémoire ou une skill : aucun agent ne la réécrit ; pour la changer, on le demande à l'humain. `lock_hash` (écrit par l'humain avec `roots-memory-check.py --stamp`) rend les modifications détectables hors de git. Sa sœur `origin: human \| asked \| unasked` indique qui l'a écrite et si quelqu'un l'a demandé. | Index budget (Budget de l'index) |
 
 ## Distribution du seed
 
@@ -133,4 +135,4 @@
 | **fiche d'entité** | Dans la recette narrative, un fichier par entité (`kind: PC \| NPC \| scene \| item \| faction \| concept`) — la fiche « card », reliée dans le graphe narratif `relations.json`. | worldbible/ · skill de personnage ≡ skill d'IA · relations[] |
 
 ---
-<!-- 72 terms · primary_lang=en · languages=en,es,fr -->
+<!-- 74 terms · primary_lang=en · languages=en,es,fr -->

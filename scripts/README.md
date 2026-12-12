@@ -68,3 +68,4 @@ Advantage: git objects are shared across versions of the same repo (history is n
 
 - **`roots-report.py`** — the whole forest at once: every Tree x Branch, ranked by what can still be lost (uncommitted `.roots/` memory ranks first), plus the order to land it. Read-only git queries only.
 - **`roots-seed-audit.py`** — before re-distributing a bumped seed: classifies every local copy as FIEL / BANNER / DIVERGE(n lines) / ORPHAN, by hashing it normalized against every historical canonical. Read-only.
+- **`roots-memory-check.py`** — the memory INDEX against its load budget (where the harness cuts it, how many entries never arrive, the longest ones; budget in **characters**, 25,000 / 200 lines by default) + provenance (`origin:`) and the **human lock** (`lock: human` / `lock_hash`): locked files whose body changed, with uncommitted edits, or touched by recent commits. Warns, never blocks. Only write: `--stamp FILE`, a human pinning a file.
