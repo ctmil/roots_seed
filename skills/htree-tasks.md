@@ -36,13 +36,17 @@ One **profile** per board: any prefix `P` with `P_BASE`, `P_CLIENT_ID`, `P_SECRE
 3d. **Vote (Florum).** `htree.py florum -p P [--forum N]` lists the topics the person can vote on (votes, ✓ =
    theirs); `htree.py vote -p P <ID>` shows what would happen and `--yes` adds or removes the vote, printing the
    board's new count. A vote is the person's voice: cast it only when they asked for that topic, never in bulk.
+3e. **Propose (Florum, 1.37).** `htree.py propose -p P` (no `--forum`) lists the Florums that take proposals;
+   `htree.py propose -p P --forum N "title" [-f text.md | --desc text]` shows the topic and `--yes` publishes it,
+   signed by the account's user, and re-reads it. Propose only what the person asked for. A rule with `lock: human`
+   is never edited by an agent: its change goes here, as a proposal in the project's Florum, and the human decides.
 3e. **Studio pieces.** A Studio has its **own** credential (created by the person on the Studio's Credentials
    page, with the permissions they tick) ⇒ load it as a **separate profile** (`credentials -p <STUDIO_NAME>`); the
    task-board profile stays as it is. `htree.py pieces -p <STUDIO_NAME>` lists their pieces (id, title, state,
    channel); `htree.py piece new -p <STUDIO_NAME> "title" [--year Y] [--technique T] [--desc …|-f file]` is dry-run,
    then `--yes` creates it as a **draft in their channel** and re-reads it. Publishing is the person's step, in the
    Studio. `permission_denied` = the credential lacks that box: they tick it on the Credentials page.
-4. **Write = their words, their OK.** `new`, `comment`, `attach`, `set`, `vote` and `piece new` are **DRY-RUN by default** (exit 2). Show the
+4. **Write = their words, their OK.** `new`, `comment`, `attach`, `set`, `vote`, `propose` and `piece new` are **DRY-RUN by default** (exit 2). Show the
    person exactly what will be published, and re-run with `--yes` only after an explicit yes. After a
    `set`, the tool re-reads the field: report the re-read value, not the request.
 

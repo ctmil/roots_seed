@@ -1496,15 +1496,15 @@
    ],
    "en": {
     "term": "Human lock (`lock: human`)",
-    "def": "Optional front-matter key that pins a memory or skill: no agent rewrites it; to change it, ask the human. `lock_hash` (written by the human with `roots-memory-check.py --stamp`) makes edits detectable outside git. Its sibling `origin: human | asked | unasked` records who wrote it and whether anyone asked."
+    "def": "Optional front-matter key that pins a memory or skill: no agent rewrites it; to change it, ask the human — where there is a Florum, as a proposal in the project's Florum (`htree.py propose`, 1.37). `lock_hash` (written by the human with `roots-memory-check.py --stamp`) makes edits detectable outside git. Its sibling `origin: human | asked | unasked` records who wrote it and whether anyone asked."
    },
    "es": {
     "term": "Human lock (Candado humano, `lock: human`)",
-    "def": "Clave opcional del front-matter que fija una memoria o skill: ningún agente la reescribe; para cambiarla, se le pide al humano. `lock_hash` (lo escribe el humano con `roots-memory-check.py --stamp`) permite detectar ediciones fuera de git. Su hermana `origin: human | asked | unasked` registra quién la escribió y si alguien lo pidió."
+    "def": "Clave opcional del front-matter que fija una memoria o skill: ningún agente la reescribe; para cambiarla, se le pide al humano — si hay Florum, como propuesta en el Florum del proyecto (`htree.py propose`, 1.37). `lock_hash` (lo escribe el humano con `roots-memory-check.py --stamp`) permite detectar ediciones fuera de git. Su hermana `origin: human | asked | unasked` registra quién la escribió y si alguien lo pidió."
    },
    "fr": {
     "term": "Human lock (Verrou humain, `lock: human`)",
-    "def": "Clé optionnelle du front-matter qui fige une mémoire ou une skill : aucun agent ne la réécrit ; pour la changer, on le demande à l'humain. `lock_hash` (écrit par l'humain avec `roots-memory-check.py --stamp`) rend les modifications détectables hors de git. Sa sœur `origin: human | asked | unasked` indique qui l'a écrite et si quelqu'un l'a demandé."
+    "def": "Clé optionnelle du front-matter qui fige une mémoire ou une skill : aucun agent ne la réécrit ; pour la changer, on le demande à l'humain — s'il y a un Florum, comme proposition dans le Florum du projet (`htree.py propose`, 1.37). `lock_hash` (écrit par l'humain avec `roots-memory-check.py --stamp`) rend les modifications détectables hors de git. Sa sœur `origin: human | asked | unasked` indique qui l'a écrite et si quelqu'un l'a demandé."
    }
   }
  }

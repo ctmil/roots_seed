@@ -29,6 +29,9 @@ so a person who works with two organisations keeps two profiles in the same file
     python3 htree.py attach [-p P] <ID> file [file ...] [-m text] [--yes]  # upload; DRY-RUN unless --yes
     python3 htree.py florum [-p P] [--forum N] [--all]   # Florum topics you can vote on (votes, ✓ = yours)
     python3 htree.py vote [-p P] <ID> [--yes]            # vote / un-vote a Florum topic; DRY-RUN unless --yes
+    python3 htree.py propose [-p P] --forum N "title" [-f text.md | --desc text] [--yes]
+                                                         # propose a Florum topic; DRY-RUN unless --yes
+                                                         # (no --forum: list the forums that take proposals)
     python3 htree.py pieces [-p P]                       # my Folio pieces on a Studio board: id, title, state, channel
     python3 htree.py piece new [-p P] "title" [--year Y] [--technique T] [--desc text | -f desc.md] [--yes]
                                                          # create a piece (draft, in my channel); DRY-RUN unless --yes
@@ -765,6 +768,85 @@ def cmd_piece(args):
     return 0
 
 
+# ---------------- propose (v1.37) ----------------
+# The other half of the Florum: a forest PROPOSES, the people vote, the project owner accepts (and the
+# acceptance opens the task). It is also the way to change a rule the human pinned (`lock: human`,
+# 1.36): an agent does not edit it — it proposes the change in the project's Florum and the human
+# decides. Server side: forum.post.florum_api_propose (Florum >= 26.326); limits are the board's.
+PROPOSE_NAME_MAX = 120     # same limits the board enforces (odoo_moldeo_florum/models/florum_api.py)
+PROPOSE_TEXT_MAX = 10000
+
+
+def _florum_forums(b, name):
+    try:
+        return _post(b.base, "/forum.post/call", {"access_token": b.token, "method": "florum_api_forums",
+                                                  "kwargs": {}})["result"] or []
+    except GatewayError as e:
+        _florum_unavailable(name, e)
+
+
+def cmd_propose(args):
+    (name, v), = pick(args)
+    if args.forum is None:
+        b = Board(name, v)
+        forums = [f for f in _florum_forums(b, name) if f.get("proposal_kind", "feature") == "feature"]
+        if not forums:
+            die(f"[{name}] no Florum you can see takes proposals")
+        print(f"\n  [{name}] Florums that take proposals (pass one with --forum N):")
+        for f in forums:
+            proj = f" — project «{f['project'][1]}»" if f.get("project") else ""
+            print(f"    forum {f['id']:<5} {f['name']}{proj}")
+        if args.title:
+            print("\n  Nothing was sent: say where, with --forum N.\n")
+            return 2
+        print()
+        return 0
+    title = " ".join((args.title or "").split())
+    text = open(args.file, encoding="utf-8").read() if args.file else (args.desc or "")
+    if not title:
+        die("The proposal needs a title")
+    if len(title) > PROPOSE_NAME_MAX:
+        die(f"The title has {len(title)} characters (max {PROPOSE_NAME_MAX})",
+            "Put the detail in the text (-f / --desc), not in the title.")
+    if len(text.strip()) > PROPOSE_TEXT_MAX:
+        die(f"The text has {len(text.strip())} characters (max {PROPOSE_TEXT_MAX})")
+    if not args.yes:
+        print(f"\n  DRY-RUN — nothing sent. [{name}] forum {args.forum} would get a proposal:")
+        print(f"    title: {title}")
+        if text.strip():
+            print("\n".join("    | " + l for l in text.strip().splitlines()))
+        print("\n  Everyone who sees that Florum can read and vote it, signed with your account's user;")
+        print("  the board allows a few proposals a day per person. Re-run with --yes to publish.\n")
+        return 2
+    b = Board(name, v)
+    try:
+        r = _post(b.base, "/forum.post/call", {"access_token": b.token, "method": "florum_api_propose",
+                                               "kwargs": {"forum_id": args.forum, "name": title,
+                                                          "content": text.strip()}})["result"]
+    except GatewayError as e:
+        if e.code in ("not_registered", "op_forbidden", "method_forbidden"):
+            _florum_unavailable(name, e)
+        die(f"[{name}] the board refused the proposal (nothing was published)", f"{e.code}: {e.msg}")
+    if not isinstance(r, dict) or not r.get("id"):
+        die(f"[{name}] unexpected answer from the board", str(r)[:200])
+    # verify by re-reading: an ok from the POST does not prove the topic is there
+    try:
+        back = _post(b.base, "/forum.post/search_read", {
+            "access_token": b.token, "domain": [["id", "=", r["id"]]], "fields": _FLORUM_FIELDS,
+            "limit": 1})["records"]
+    except GatewayError:
+        back = []
+    if not back:
+        die(f"[{name}] the board answered #{r['id']} but it cannot be read back",
+            "Check it on the forum page before proposing again (do not duplicate it).")
+    t = back[0]
+    print(f"  ✅ #{t['id']} «{t['name']}» proposed in «{(t['forum_id'] or [0, '?'])[1]}» — "
+          f"{t['florum_vote_count'] or 0} votes  {b.host}{r.get('url') or ''}")
+    print("     You follow it: you hear when it is accepted or delivered. Vote it with:  "
+          f"htree.py vote {t['id']} --yes")
+    return 0
+
+
 # ---------------- agents push (Miciel F1) ----------------
 # Your forest is the source; the board is the showcase. `agents push` mirrors the definitions of the
 # agents and skills VERSIONED in your forest (git ls-files) into your Studio, read-only, private by
@@ -918,6 +1000,12 @@ def main():
     vo = sub.add_parser("vote", help="vote / un-vote a Florum topic (dry-run unless --yes)")
     vo.add_argument("id", type=int)
     vo.add_argument("--yes", action="store_true")
+    pr = sub.add_parser("propose", help="propose a Florum topic (dry-run unless --yes); no --forum = list forums")
+    pr.add_argument("title", nargs="?")
+    pr.add_argument("--forum", type=int, help="forum id (run without it to list them)")
+    pr.add_argument("--desc", help="proposal text")
+    pr.add_argument("-f", "--file", help="proposal text from a file (UTF-8)")
+    pr.add_argument("--yes", action="store_true")
     sub.add_parser("pieces", help="my Folio pieces on a Studio board (id, title, state, channel)")
     pc = sub.add_parser("piece", help="piece new \"title\": create a draft piece (dry-run unless --yes)")
     pc.add_argument("action", choices=["new"])
@@ -938,7 +1026,7 @@ def main():
     return {"credentials": cmd_credentials, "check": cmd_check, "whoami": cmd_whoami,
             "projects": cmd_projects, "tasks": cmd_tasks, "new": cmd_new, "comment": cmd_comment,
             "set": cmd_set, "attachments": cmd_attachments, "attach": cmd_attach,
-            "florum": cmd_florum, "vote": cmd_vote, "pieces": cmd_pieces,
+            "florum": cmd_florum, "vote": cmd_vote, "propose": cmd_propose, "pieces": cmd_pieces,
             "piece": cmd_piece, "agents": cmd_agents}[args.cmd](args)
 
 

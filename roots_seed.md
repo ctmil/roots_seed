@@ -7,10 +7,20 @@
 > **distributed copy** and out of date with respect to the canonical (compare the `Version` field /
 > changelog). The seed evolves — do not assume this copy is the latest. See § "Sync with the canonical upstream".
 
-**Version:** 1.36
+**Version:** 1.37
 
 **Changelog:**
 
+- **1.37** (13 December 2026) — **`htree.py propose`: a forest proposes in the Florum — and that is how a pinned rule changes.**
+  The Florum had votes from a forest (1.30) and a nudge to use them (1.34), but the first step of the cycle —
+  *proposing* — still meant opening the forum page. `propose --forum N "title" [-f text.md]` publishes a topic through the
+  board's `florum_api_propose` (Florum ≥ 26.326): signed by the account's user, who then follows it and hears when it is
+  accepted or delivered; acceptance stays with the project's owner. Dry-run unless `--yes`; without `--forum` it lists the
+  Florums that take proposals; after publishing it **re-reads** the topic before saying ✅. The board's own limits apply
+  (title 120 characters, text 10,000, a few proposals a day per person). This closes the loop 1.36 opened: **an agent that
+  wants to change a `lock: human` rule does not edit it — it proposes the change in its project's Florum**, and the human
+  decides (and re-stamps). First real case: one test topic on a personal project Florum, read back and marked as a test.
+  Does not change the `.roots/` format.
 - **1.36** (12 December 2026) — **A memory that does not fit is not delivered — and a rule the human pinned is not the agent's to rewrite.**
   Two gaps in 1.19's delivery layer, both found by comparing the seed with a self-curating agent memory (Hermes Agent):
   **(1) The index has a load budget.** The one file a harness loads every session so the agent knows what memory exists
@@ -1110,7 +1120,9 @@ lock_hash: sha256:3ee4015eeebb   # written by `roots-memory-check.py --stamp FIL
 ```
 
 - **`lock: human` is a contract for agents:** read it, cite it, never edit it; propose the change
-  instead. The `--stamp` that pins a file is run by the human, on purpose — an agent that stamps its
+  instead — *(1.37)* where a board with Florum exists, as a topic in the project's Florum:
+  `htree.py propose --forum N "Rule: <what changes>" -f <diff + path + lock_hash>`, so the change is
+  seen, voted and accepted by the human instead of happening in a file. The `--stamp` that pins a file is run by the human, on purpose — an agent that stamps its
   own notes has turned the lock into decoration.
 - **`lock_hash` is what makes the lock checkable outside git.** Harness memory directories are often
   not repositories; the hash of the body (whitespace-normalised) is the only evidence there. Inside
