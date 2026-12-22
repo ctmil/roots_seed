@@ -550,6 +550,8 @@ def cmd_attach(args):
 
 
 # ---- Florum: vote on the features you asked for (gateway resource forum.post) -----------------
+# What needs a vote. The board also posts release notes in the same forums (kind "update"): not proposals.
+_FLORUM_PROPOSALS = ["florum_kind", "in", ["feature", "event_proposal"]]
 _FLORUM_FIELDS = ["id", "name", "forum_id", "state", "florum_vote_count", "florum_user_voted"]
 
 
@@ -568,7 +570,7 @@ def _florum_pending(args):
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             (name, v), = pick(args)
             b = Board(name, v)
-            dom = [["parent_id", "=", False], ["florum_kind", "!=", False], ["state", "=", "active"]]
+            dom = [["parent_id", "=", False], _FLORUM_PROPOSALS, ["state", "=", "active"]]
             if args.forum:
                 dom.append(["forum_id", "=", args.forum])
             rows = _post(b.base, "/forum.post/search_read", {
@@ -578,7 +580,7 @@ def _florum_pending(args):
     todo = [r for r in rows or [] if not r.get("florum_user_voted")]
     if todo:
         forums = sorted({(r["forum_id"] or [0, "?"])[1] for r in todo})
-        print(f"🌱 Florum [{name}]: {len(todo)} proposal(s) waiting for your vote "
+        print(f"🌱 Florum [{name}]: {len(todo)}{'+' if len(rows) == 200 else ''} proposal(s) waiting for your vote "
               f"({', '.join(forums)}) — see them with: htree.py florum")
     return 0
 
@@ -588,7 +590,7 @@ def cmd_florum(args):
         return _florum_pending(args)
     (name, v), = pick(args)
     b = Board(name, v)
-    dom = [["parent_id", "=", False], ["florum_kind", "!=", False]]
+    dom = [["parent_id", "=", False], _FLORUM_PROPOSALS]
     if not args.all:
         dom.append(["state", "=", "active"])
     if args.forum:

@@ -7,10 +7,12 @@
 > **distributed copy** and out of date with respect to the canonical (compare the `Version` field /
 > changelog). The seed evolves — do not assume this copy is the latest. See § "Sync with the canonical upstream".
 
-**Version:** 1.37
+**Version:** 1.38
 
 **Changelog:**
 
+- **1.38** (23 December 2026) — **`htree.py florum` lists only what needs a vote.** The session-start notice and the list counted
+  release notes ("Update …") as proposals, and with a cap of 200 topics they could hide the real ones. Copy `scripts/htree.py` again.
 - **1.37** (13 December 2026) — **`htree.py propose`: a forest proposes in the Florum — and that is how a pinned rule changes.**
   The Florum had votes from a forest (1.30) and a nudge to use them (1.34), but the first step of the cycle —
   *proposing* — still meant opening the forum page. `propose --forum N "title" [-f text.md]` publishes a topic through the
