@@ -28,6 +28,13 @@ run your fetch first if the number matters.
 import argparse, json, os, subprocess, sys, time
 from collections import defaultdict
 
+# Windows consoles are cp1252: without this the first emoji kills the report half way.
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8")
+    except (AttributeError, OSError, ValueError):
+        pass
+
 W = {"roots_dirty": 12, "unpushed": 6, "code_dirty": 3, "ahead": 2, "stale_day": 0.10,
      "behind": 0.05, "bench_dirty": 0.0, "bench_tracked": 0.5}
 

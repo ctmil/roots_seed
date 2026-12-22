@@ -31,6 +31,13 @@ READ-ONLY. It writes nothing, anywhere. Exit 0 always unless it cannot find a ca
 import argparse, hashlib, os, re, subprocess, sys, difflib, json
 from collections import defaultdict
 
+# Windows consoles are cp1252: without this the first emoji kills the report half way.
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8")
+    except (AttributeError, OSError, ValueError):
+        pass
+
 BANNER = re.compile(r'^\s*<!--.*-->\s*$')
 VERRE  = re.compile(r'^\*\*(?:Versi[oó]n|Version):\*\*\s*([0-9]+\.[0-9]+)')
 

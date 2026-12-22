@@ -62,6 +62,13 @@ import os
 import sys
 from pathlib import Path
 
+# Windows consoles are cp1252: without this the first emoji kills the report half way.
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8")
+    except (AttributeError, OSError, ValueError):
+        pass
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
     import htree  # same folder: roots_seed/scripts/ or the workspace root

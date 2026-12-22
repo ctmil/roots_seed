@@ -41,6 +41,13 @@ on purpose to pin a file.
 """
 import argparse, hashlib, json, os, re, subprocess, sys
 
+# Windows consoles are cp1252: without this the first emoji kills the report half way.
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8")
+    except (AttributeError, OSError, ValueError):
+        pass
+
 DEF = {"max_chars": 25000, "max_lines": 200, "entry_chars": 200, "top": 10, "since": 30}
 ORIGINS = ("human", "asked", "unasked")
 
