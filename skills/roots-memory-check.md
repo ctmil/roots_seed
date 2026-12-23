@@ -16,8 +16,21 @@ scripts/roots-memory-check.py --claude                      # Claude Code auto-m
 scripts/roots-memory-check.py --index path/MEMORY.md --dir path/   # any harness
 scripts/roots-memory-check.py --claude --max-chars 25000 --max-lines 200 --entry-chars 200
 scripts/roots-memory-check.py --claude --json               # for another tool
+scripts/roots-memory-check.py --hook                        # as a session hook (below)
 scripts/roots-memory-check.py --stamp path/rule.md          # HUMAN: pin a file
 ```
+
+## Make it run by itself
+
+A check that waits to be remembered is not a guard. In `.claude/settings.json`:
+
+```json
+{"hooks": {"UserPromptSubmit": [{"hooks": [{"type": "command",
+  "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/roots-memory-check.py\" --hook"}]}]}}
+```
+
+Silent while healthy; from 90 % of the budget it warns once per session. The fix is a **topic index**:
+move the entries of one topic to `index-<topic>.md`, leave one pointer line, delete nothing.
 
 ## Reading the result
 

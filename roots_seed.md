@@ -7,10 +7,17 @@
 > **distributed copy** and out of date with respect to the canonical (compare the `Version` field /
 > changelog). The seed evolves — do not assume this copy is the latest. See § "Sync with the canonical upstream".
 
-**Version:** 1.38
+**Version:** 1.39
 
 **Changelog:**
 
+- **1.39** (23 December 2026) — **A check nobody runs is not a guard: the memory index now warns by itself.** 1.36 gave the
+  index a budget and a script, but the script waited to be remembered. Eleven days later the same forest was over budget
+  again and its last 5 lines reached no session. **(1)** `roots-memory-check.py --hook`: a session hook, silent while
+  healthy, one warning per session from 90 % on. It never blocks. **(2) Topic indexes:** what belongs to ONE topic lives in
+  `index-<topic>.md`, and the main index keeps one pointer line ("before touching X, open this"). First case: 25,796 →
+  16,546 units, 292 links before and after. **(3)** The budget is counted in UTF-16 units, as the harness does (most emoji
+  count as two). Does not change the `.roots/` format. § *The index budget*.
 - **1.38** (23 December 2026) — **`htree.py florum` lists only what needs a vote.** The session-start notice and the list counted
   release notes ("Update …") as proposals, and with a cap of 200 topics they could hide the real ones. Copy `scripts/htree.py` again.
 - **1.37** (13 December 2026) — **`htree.py propose`: a forest proposes in the Florum — and that is how a pinned rule changes.**
@@ -1095,13 +1102,19 @@ line and loads the head. Nothing errors; the tail is never read. Measured on one
 of 271 lines of which **125 were loaded** — 146 entries written, committed, and delivered to nobody,
 while everything still *looked* written down.
 
-- **The budget is in characters, not bytes** (in the measured harness: 25,000 characters of whole
+- **The budget is in characters, not bytes** *(1.39: precisely, UTF-16 units; most emoji count as two)* (in the measured harness: 25,000 of whole
   lines joined by newlines, and at most 200 lines). Accents and emoji make bytes and characters
   diverge, and a byte count puts the cut in the wrong place. Other harnesses have other numbers:
   measure yours once, then pass them.
 - **An index line is a POINTER, not the fact.** One line per memory, short (≈ 200 characters), with
   the detail in the memory's own file. Entries that tell the whole story in the index are what pushes
   the rest out.
+- **Topic indexes.** *(1.39)* Keep in the main index what is always true; move what belongs to ONE topic to
+  `index-<topic>.md` and leave one line at the top: *before touching X, open this*. Move entries whole, check that
+  every link that existed is still reachable, delete nothing. The cost is real: a moved rule arrives only if
+  the agent opens its index, so a rule that must always hold stays in the main one.
+- **Wire it.** *(1.39)* `roots-memory-check.py --hook` as a `UserPromptSubmit` hook (recipe in the skill): silent while healthy,
+  one warning per session from 90 % on.
 - **Measure it, don't trust it:** `scripts/roots-memory-check.py --index <file>` (or `--claude` for
   Claude Code's auto-memory) reports the line where the cut falls, how many entries never arrive and
   the longest ones. It **warns and never blocks**; trimming is a human decision, and consolidating is a

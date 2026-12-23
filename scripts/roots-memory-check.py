@@ -36,10 +36,11 @@ on purpose to pin a file.
 
   roots-memory-check.py --index MEMORY.md [--dir MEMORY_DIR]... [--json]
   roots-memory-check.py --claude                 # the Claude Code auto-memory of the current dir
+  roots-memory-check.py --hook                   # session hook: silent while healthy, one warning from --warn-pct on
   roots-memory-check.py --stamp FILE             # human: pin FILE (adds lock: human + lock_hash)
   options: --max-chars 25000 --max-lines 200 --entry-chars 200 --top 10 --since 30
 """
-import argparse, hashlib, json, os, re, subprocess, sys
+import argparse, hashlib, json, os, re, subprocess, sys, tempfile
 
 # Windows consoles are cp1252: without this the first emoji kills the report half way.
 for _s in (sys.stdout, sys.stderr):
@@ -48,11 +49,17 @@ for _s in (sys.stdout, sys.stderr):
     except (AttributeError, OSError, ValueError):
         pass
 
-DEF = {"max_chars": 25000, "max_lines": 200, "entry_chars": 200, "top": 10, "since": 30}
+DEF = {"max_chars": 25000, "max_lines": 200, "entry_chars": 200, "top": 10, "since": 30, "warn_pct": 90}
 ORIGINS = ("human", "asked", "unasked")
 
 
 # ---------------------------------------------------------------- index budget
+
+def units(s):
+    """Length as the harness counts it: UTF-16 code units, so most emoji are TWO. Counting Python
+    characters said 25,720 where the harness said 25.2 KB (25,796): the check called healthy an index
+    that was already losing its tail."""
+    return len(s.encode("utf-16-le", "surrogatepass")) // 2
 
 def index_budget(path, max_chars, max_lines, entry_chars, top):
     """Simulate the harness: load whole lines while lines <= max_lines and the cumulative characters
@@ -63,15 +70,15 @@ def index_budget(path, max_chars, max_lines, entry_chars, top):
         lines.pop()
     loaded, chars = 0, 0
     for i, ln in enumerate(lines):
-        nxt = chars + len(ln) + (1 if i else 0)
+        nxt = chars + units(ln) + (1 if i else 0)
         if loaded + 1 > max_lines or nxt > max_chars:
             break
         loaded, chars = loaded + 1, nxt
-    entries = [(n + 1, len(ln), ln) for n, ln in enumerate(lines) if ln.lstrip().startswith(("-", "*"))]
+    entries = [(n + 1, units(ln), ln) for n, ln in enumerate(lines) if ln.lstrip().startswith(("-", "*"))]
     long_ = [e for e in entries if e[1] > entry_chars]
     lost = [e for e in entries if e[0] > loaded]
     return {
-        "path": path, "lines": len(lines), "chars": len(text), "bytes": len(text.encode("utf-8")),
+        "path": path, "lines": len(lines), "chars": units(text), "bytes": len(text.encode("utf-8")),
         "loaded_lines": loaded, "loaded_chars": chars, "cut_at_line": loaded + 1 if loaded < len(lines) else None,
         "budget": {"max_chars": max_chars, "max_lines": max_lines, "entry_chars": entry_chars},
         "entries": len(entries), "entries_not_delivered": len(lost), "entries_over_entry_chars": len(long_),
@@ -177,16 +184,49 @@ def claude_memory_dir(cwd):
     slug = re.sub(r"[^A-Za-z0-9]", "-", os.path.abspath(cwd))
     return os.path.join(os.path.expanduser("~"), ".claude", "projects", slug, "memory")
 
+def hook(max_chars, max_lines, entry_chars, warn_pct):
+    """Session hook. Reads the harness JSON on stdin; prints only when the index is near its budget or
+    over it, once per session and level. Any failure is silent: a memory check must never stop a turn."""
+    try:
+        ev = json.load(sys.stdin)
+        tp = ev.get("transcript_path") or ""
+        d = os.path.join(os.path.dirname(tp), "memory") if tp else ""
+        if not os.path.isdir(d):
+            d = claude_memory_dir(ev.get("cwd") or os.getcwd())
+        idx = os.path.join(d, "MEMORY.md")
+        if not os.path.isfile(idx):
+            return
+        r = index_budget(idx, max_chars, max_lines, entry_chars, 0)
+        pct = max(100 * r["chars"] // max_chars, 100 * r["lines"] // max_lines)
+        level = "cut" if r["cut_at_line"] else ("near" if pct >= warn_pct else None)
+        sid = re.sub(r"[^A-Za-z0-9-]", "", ev.get("session_id") or "nosession")
+        mark = os.path.join(tempfile.gettempdir(), f"roots-memory-check-{sid}")
+        seen = open(mark).read() if os.path.isfile(mark) else ""
+        if (level or "") != seen:          # re-arms when the index is healthy again
+            open(mark, "w").write(level or "")
+        if not level or level == seen:
+            return
+        head = (f"CUT at line {r['cut_at_line']}: {r['entries_not_delivered']} entries are NEVER loaded"
+                if level == "cut" else f"at {pct}% of what the harness loads")
+        print(f"⚠️ MEMORY INDEX {head} ({r['chars']:,} of {max_chars:,}, {r['lines']} of {max_lines} lines). "
+              f"Before adding a line: move the entries of ONE topic to an `index-<topic>.md` beside it, leave one "
+              f"pointer line, delete nothing. File: {idx}")
+    except Exception:
+        return
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--index", action="append", default=[], help="memory index file (repeatable)")
     ap.add_argument("--dir", action="append", default=[], help="memory/skills dir for provenance (repeatable)")
     ap.add_argument("--claude", action="store_true", help="the Claude Code auto-memory of the current dir")
+    ap.add_argument("--hook", action="store_true", help="session hook: JSON on stdin, silent while healthy")
     ap.add_argument("--stamp", metavar="FILE", help="HUMAN action: pin FILE (lock: human + lock_hash)")
     for k, v in DEF.items():
         ap.add_argument("--" + k.replace("_", "-"), type=int, default=v)
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
+    if a.hook:
+        hook(a.max_chars, a.max_lines, a.entry_chars, a.warn_pct); return 0
 
     if a.stamp:
         stamp(a.stamp); return 0
