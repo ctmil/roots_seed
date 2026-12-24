@@ -7,10 +7,22 @@
 > **distributed copy** and out of date with respect to the canonical (compare the `Version` field /
 > changelog). The seed evolves — do not assume this copy is the latest. See § "Sync with the canonical upstream".
 
-**Version:** 1.39
+**Version:** 1.40
 
 **Changelog:**
 
+- **1.40** (24 December 2026) — **Responsibility: what a forest shows, and what it keeps.** The seed said "roots are private,
+  folios are exposed" and "scrub before publishing", and nothing made it happen: private names were found in the `.roots/` of a
+  public repository, and in this seed's own, inside the plan that dealt with not leaking them. Now: **(1)** the idea is in
+  § *Concept*: roots live below ground, some may show in an old tree, always **on purpose** and with **nothing private** in them.
+  **(2)** `roots-public-guard.py`, a pre-push hook that asks the server whether the repo is public and **stops** private names,
+  keys, e-mails, addresses and inner process nobody declared visible (`visible_roots`). This one blocks, because a push to a
+  public repo cannot be taken back. **(3)** `roots-pseudonyms.py`: **pseudonymisation**, names become codes that only the
+  original forest can read back, and `clean` goes over the whole repo before publishing. **(4)** a **strict** level anybody can
+  force and nobody can lower. **(5)** `roots-skills-save.py`: every skill and agent a person designs is saved in `.roots/` by
+  itself, as a session hook; `harvest` no longer overwrites a full skill with its bridge. **(6)** A document is written for whoever will hold it, not for the
+  conversation it came from; and the tool's own memory is not the memory. § *Privacy*, § *Agents and skills*,
+  § *Who is going to read it*, § *The tool's own memory is not the memory*.
 - **1.39** (23 December 2026) — **A check nobody runs is not a guard: the memory index now warns by itself.** 1.36 gave the
   index a budget and a script, but the script waited to be remembered. Eleven days later the same forest was over budget
   again and its last 5 lines reached no session. **(1)** `roots-memory-check.py --hook`: a session hook, silent while
@@ -193,6 +205,22 @@ The `.roots/` folder works as the project's **persistent memory**, organized to:
 - Define reusable skills and workflows per module
 
 This structure is designed to be used by **AI agents** and **human developers** alike.
+
+### Below ground, and in the light
+
+The names are not decoration: each one says how to treat what it holds.
+
+- **Roots live below ground.** They feed the tree: doubts, attempts, diagnoses, who asked for what and why. It is process, and
+  nobody owes their process to the public. By default it is not shown.
+- **A folio is a leaf: it lives in the light.** It is there to be seen, taken, and above all **commented on**. That is how a
+  project meets its community while it is being made, not only when it is finished. What people answer goes back down and
+  feeds the roots (§ *Folios*).
+- **Some roots show.** In an old tree they come out of the earth, and it is good to see them: they show that there are roots,
+  and how the tree grew. A public project may show how it thinks. Two conditions: **somebody decided it**, and there is
+  **nothing private** in it. A root uncovered by erosion, because nobody looked, is not transparency: it is a leak.
+
+So before writing anything down there are two questions, and an agent asks them every time, not only at the end: **who will be
+able to read this?** and **does the reader need to know who it is about?** § *Privacy* turns them into a mechanism.
 
 ---
 
@@ -724,6 +752,9 @@ The `.roots/` structure is **tool-agnostic** and stands on its own, but persiste
 | `autopoda.sh` | Branch shedding: `status` · `prune` · `fall` `<tree>` — dry worktrees pruned at 14 days, local refs fall at 90, each leaving a ring with the GB recovered (§ *Autopoda*). Dry-run unless `--apply` |
 | `work-claim.sh` | Work semaphore: `check` (`--self` probes the prober) · `take` · `touch` · `release` · `list` |
 | `sync-lock.sh` | Sync semaphore over a Tree's worktrees: `check` · `acquire` · `release` · `list` |
+| `roots-skills-save.py` | Saves in `.roots/` every skill and agent designed in a tool's folder, by itself (§ *Agents and skills*) |
+| `roots-public-guard.py` | Before a push to a public repo: stops private information and undeclared inner process (§ *Privacy*) |
+| `roots-pseudonyms.py` | Private names ↔ codes, with the table in a private place; `clean` for the whole repo (§ *Privacy*) |
 | `roots-upstream.sh` | Contributions up to the public seed: `check` · `scrub` · `issue` · `url` (§ *Contributing to the upstream*) |
 | `roots-report.py` | **The whole forest at once**: every Tree x Branch, ranked by what can still be **lost** — uncommitted `.roots/` memory first, the bench weighted at zero. Prints its weights and the reason per row. Read-only git queries |
 | `roots-seed-audit.py` | **Before re-distributing a bumped seed**: classifies every local copy as FIEL / BANNER / DIVERGE(n) / ORPHAN by hashing it *normalized* against every historical canonical, so an update does not delete contributions nobody sent up |
@@ -1120,6 +1151,19 @@ while everything still *looked* written down.
   the longest ones. It **warns and never blocks**; trimming is a human decision, and consolidating is a
   separate job (archive, never delete — and with a commit).
 
+### The tool's own memory is not the memory
+
+*(1.40)* Assistants keep notes of their own, in a folder of theirs, on one machine, usually outside any repository and out of the
+person's sight. Measured on one live forest: 949 files that no clone, no colleague and no other tool could see. It is convenient
+and it has the same defect as a skill that lives only in the tool's folder: **the person does not know what is remembered about
+their work, cannot correct it easily, and loses it when they change tool or machine.** So:
+
+- **What concerns the work goes in `.roots/`**, where the person sees it, corrects it and takes it with them. The tool's memory may
+  keep a pointer.
+- **The tool's memory is for what is personal** to that person and that machine, and it does not go to a shared repo.
+- **The person can ask at any time** "what do you remember about this, and where is it written?", and the answer is a path, not a summary.
+- **A memory says who said it and when.** What the person decided and what the agent inferred are not the same thing (below).
+
 ### Provenance and the human lock
 
 *(1.36)* A rule the human dictated and a note an agent wrote on its own initiative look identical on
@@ -1456,6 +1500,20 @@ activated one, so the conversion is purely mechanical (`scripts/sync-agents-skil
 mode this rule exists to prevent is real and silent: the two layers slowly become **two different
 documents** — a long one in the store that nobody loads, and a short one in `.claude/` that is the
 one actually running. Whenever they differ, the activated copy is what the agent believes.
+**And saving is not a step somebody remembers.** A skill designed while working is born in the tool's folder
+(`.claude/skills/`, `.agents/skills/`), and if nobody copies it, it belongs to one tool on one machine. `roots-skills-save.py`
+saves in the store everything new or changed, by itself, as a session hook. If both copies changed it touches neither and says so;
+if the text looks like it holds a key, it does not save it. What matters is that the store has them **all**: having one
+stored and not active is fine, having one active and not stored is not.
+
+```json
+{"hooks": {"UserPromptSubmit": [{"hooks": [{"type": "command",
+  "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/roots-skills-save.py\" --hook"}]}]}}
+```
+
+**A bridge is not drift.** An active skill may be a few lines that point to the full `.roots/skills/<name>.md`. The two then differ
+on purpose, and no command copies the short one over the full one.
+
 Run `sync-agents-skills.sh check` at session close; it exits non-zero on drift, and it also catches
 the other leak — a skill that exists **only** in `.claude/` and is therefore **not versioned at all**.
 
@@ -1974,7 +2032,78 @@ scripts/roots-upstream.sh scrub <file>        # or pipe a diff through it
 > precisely the hole the publishing gate exists to close.
 
 Same rule for any `.roots/` that becomes public: it is tracked wholesale, so **making a repo public
-publishes its memory** — `state/`, `journal/` and `workbench/` included.
+publishes its memory** — `state/` and `journal/` included. The next section is what makes the rule happen.
+
+---
+
+## Privacy: what a forest shows, and what it keeps
+
+> Good intentions were measured and they fail: whoever writes a plan at three in the morning is thinking about the problem, not
+> about who will read the repo. So the responsibility sits in the tool, before the push, and not in somebody remembering.
+
+### The principles
+
+| Principle | Here it means |
+|---|---|
+| **Data minimisation** | the best protected datum is the one not written. *"A client's orders were duplicated"* explains the bug as well as the name does |
+| **Privacy by design and by default** | with nothing configured, inner process does not go to a public repo. Opening is the decision, not closing |
+| **Pseudonymisation** | when it matters that it is *the same* client as last time, a **code** takes the place of the name, and the table stays private |
+| **Purpose** | what a client told you to solve their problem was not told to you to be published |
+| **Irreversibility** | what was pushed to a public repo stays in forks, clones and caches. Deleting it afterwards is damage control, not a fix |
+
+### Pseudonyms: the original forest still understands
+
+```bash
+git config roots.privateNames <private-forest>/pseudonyms.json    # once per repo; the table is never in a public repo
+scripts/roots-pseudonyms.py add client "Real Name" realname.example # -> client-k7qdm
+scripts/roots-pseudonyms.py hide .roots/journal/changelog.md        # names become codes
+scripts/roots-pseudonyms.py read .roots/journal/changelog.md        # on screen, with the real names
+```
+
+- **Not anonymising**, which nobody can undo: the forest that wrote it has to be able to go back to the case.
+- **Not encrypting the text**, which nobody outside could read: the point of a visible root is that it is read.
+- **Codes are random, not a hash:** a hash of a name is undone by trying names.
+- **A code hides who, not everything.** An account number, a date with an amount, or a very particular story may still identify
+  somebody. Pseudonymised data about a person is still personal data. Drop what the reader does not need.
+- **Losing the table is losing the meaning:** keep it in a private, versioned place, with access for those who need it.
+
+### The guard, before every push
+
+```bash
+scripts/roots-public-guard.py --install      # this repo's pre-push hook
+scripts/roots-public-guard.py --audit        # what is already exposed
+scripts/roots-pseudonyms.py clean            # what it would clean in the whole repo; --apply does it
+```
+
+It asks the server, with no credentials, whether the repo can be read; if it can, the repo is public. Then it stops:
+
+1. **Anything private, anywhere:** private names and keys in any file, commit message or branch name; e-mails and addresses in `.roots/`.
+2. **Inner process nobody declared visible.** `context.md`, `docs/`, `folios/`, `skills/`, `agents/`, `hooks/` and
+   `journal/changelog.md` face outward. The rest shows when `.roots/_meta.json` says so, after reading it as a stranger would:
+   `"visible_roots": ["design/", "journal/"]`.
+
+> **Why this one blocks, when the seed says hooks inject and do not block:** because that rule is for work that can be corrected
+> later, and a publication cannot. It looks at new commits only, so an old leak does not stop today's fix; `--audit` shows the old.
+
+### Strict: for whoever needs more
+
+`git config roots.privacy strict` (one person, one machine) or `"privacy": "strict"` in `_meta.json` (everybody). Either is
+enough, and neither lowers the other. Private repos are checked too, the list of names becomes mandatory, `scrub-ok` and
+`visible_roots` stop being accepted, and e-mails and addresses stop the push in any file.
+
+### What a tool cannot do
+
+It does not recognise a client described without being named, nor a name missing from the table, nor text inside an image or a
+PDF. And `git push --no-verify` skips it: an agent never uses that by its own decision. **A clean result means "nothing known
+was found", not "this can be published".** The last reading is made by whoever publishes, and answers for it.
+
+### If something already got out
+
+1. If it is a key, **revoke it first**; cleaning comes later.
+2. Stop publishing more: install the guard, and tell whoever works on that repo.
+3. Copy to a private place, check the copy, clean the present. History is a separate decision: rewriting it breaks every clone,
+   and forks keep theirs.
+4. Tell the person responsible what was exposed, since when and to whom. It is their decision whether the people affected must know.
 
 ---
 
@@ -2043,6 +2172,11 @@ When `CLAUDE.md` is created from the seed, use this template as a base:
 **Version:** {X.Y}
 **Canonical:** `odoo_moldeo_roots/roots_seed.md`
 **Upstream:** `github.com/ctmil/roots_seed`
+
+## Before writing or publishing
+
+Who will be able to read this, and do they need to know who it is about? No private names in a public repo:
+`.roots/roots_seed.md` § *Privacy*. The push guard stays installed and is never skipped.
 
 ## Global project directives
 
@@ -2237,6 +2371,21 @@ Content...
 
 ---
 ```
+
+### Who is going to read it
+
+A document is written for the person who will have it in their hands, not for the conversation it came out of. A *manual* is,
+literally, something to hold: a new colleague, a client or another agent opens it with no idea of what was being discussed that day.
+Before writing, name that reader; before delivering, read it as they would.
+
+| Belongs to the conversation, or to the plan | Belongs to the document |
+|---|---|
+| who asked for it, their words, when, in what mood | what the reader needs to know or do |
+| what was wrong before, what is still pending, what awaits approval | how it is now |
+| "as we agreed", "the correction", "the new version" | the text as if it had always been so |
+
+A quote is published only if the person quoted wants to be quoted **there**. The origin of an idea is not lost: it goes in
+`tasks/` or in `design/decisions.md`, which is where somebody will look for the reason.
 
 ### Voice and tone
 

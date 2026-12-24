@@ -246,7 +246,8 @@ fi
 step "Fleet scripts at the workspace root"
 for s in setup-module.sh setupbranch.sh dashboard.sh pull-all.sh sync-agents-skills.sh \
          work-claim.sh sync-lock.sh leaf-fall.sh roots-upstream.sh htree.py folio_design.py \
-         roots-report.py roots-seed-audit.py roots-memory-check.py; do
+         roots-report.py roots-seed-audit.py roots-memory-check.py \
+         roots-skills-save.py roots-public-guard.py roots-pseudonyms.py; do
   if [ -e "$WORKSPACE/$s" ]; then ok "$s (kept — not overwritten)"
   elif [ -e "$SEED_DIR/scripts/$s" ]; then run "cp '$SEED_DIR/scripts/$s' '$WORKSPACE/$s'"; run "chmod +x '$WORKSPACE/$s'"; ok "$s"
   else

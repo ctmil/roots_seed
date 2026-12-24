@@ -2,7 +2,7 @@
 
 > Usage manual for the `.roots` system / **Forest model**. It is the **front door**: it explains the why, the vocabulary, the modes, the registry and the recipes, and links to the spec ([`roots_seed.md`](roots_seed.md)) and the recipes ([`recipes/`](recipes/)) instead of duplicating them.
 
-**Seed version:** 1.21 · **Vocabulary:** Roots → Forest → Grove → Tree → Branch · **Language:** English canonical, per-deployment `lang` (see §12)
+**Seed version:** 1.40 · **Vocabulary:** Roots → Forest → Grove → Tree → Branch · **Language:** English canonical, per-deployment `lang` (see §12)
 
 ---
 
@@ -14,6 +14,8 @@ Three principles:
 1. **Index and point, don't duplicate** — the real memory lives where it belongs; the upper layers reference it.
 2. **Self-contained** — each `.roots/` carries a copy of the seed that generated it (`roots_seed.md`), so it is reprocessable even if extracted into another repo.
 3. **Tool-agnostic** — the format is Markdown + JSON; it does not depend on any specific assistant.
+
+**And one responsibility:** roots live below ground. Some may show above it, on purpose and with nothing private in them. Before a public push, `roots-public-guard.py` checks it; names become codes with `roots-pseudonyms.py`. See `roots_seed.md` § *Privacy*.
 
 ## 2. Forest vocabulary and the 3 primitives
 

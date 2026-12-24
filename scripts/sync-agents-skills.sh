@@ -18,8 +18,11 @@
 # Usage:
 #   ./sync-agents-skills.sh activate [<name>...]   store  -> .claude   (all if no name given)
 #   ./sync-agents-skills.sh harvest  [<name>...]   .claude -> store    (bring local edits back)
+#   (to SAVE what was designed in a tool's folder use roots-skills-save.py: it never overwrites
+#    a change made in the store, and it runs by itself as a session hook. harvest overwrites.)
 #   ./sync-agents-skills.sh import <name>...       base   -> store     (needs --seed)
-#   ./sync-agents-skills.sh check                  report drift, exit 1 if any
+#   ./sync-agents-skills.sh check                  report drift, exit 1 if any (stored but not active is
+#                                                  only information: activation is on demand)
 #   ./sync-agents-skills.sh list                   what exists in each layer
 #
 # Options:
@@ -47,13 +50,13 @@ while [ $# -gt 0 ]; do
     --agents-only) DO_SKILLS=0 ;;
     --skills-only) DO_AGENTS=0 ;;
     -n|--dry-run) DRY=1 ;;
-    -h|--help) sed -n '2,25p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,28p' "$0"; exit 0 ;;
     -*) die "unknown option: $1" ;;
     *) NAMES+=("$1") ;;   # bash 3.1+ (stock macOS bash 3.2 is fine)
   esac
   shift
 done
-[ -n "$CMD" ] || { sed -n '2,25p' "$0"; exit 1; }
+[ -n "$CMD" ] || { sed -n '2,28p' "$0"; exit 1; }
 case "$FOR" in claude|codex|both) ;; *) die "--for must be claude, codex or both" ;; esac
 for_claude() { [ "$FOR" != codex ]; }
 for_codex()  { [ "$FOR" != claude ]; }
@@ -73,6 +76,14 @@ wanted() {  # wanted <name> -> 0 if it should be processed
   [ ${#NAMES[@]} -eq 0 ] && return 0
   for n in "${NAMES[@]}"; do [ "$n" = "$1" ] && return 0; done
   return 1
+}
+
+# A BRIDGE is a short active skill that points to the full one in .roots/skills/<name>.md. It is a
+# correct state, not drift, and it must never be copied over the full text (nor replaced by it).
+is_bridge() {  # is_bridge <active SKILL.md> <store .md> <name>
+  [ -f "$1" ] && [ -f "$2" ] || return 1
+  grep -qF ".roots/skills/$3" "$1" || return 1
+  [ "$(wc -c < "$1")" -lt "$(wc -c < "$2")" ]
 }
 
 # --- agents: flat .md on both sides -------------------------------------------------
@@ -100,7 +111,11 @@ skills_to_act() {  # skills_to_act <act_dir>   store -> activation (flat -> dir)
     base="$(basename "$f" .md)"
     case "$base" in README) continue ;; esac
     wanted "$base" || continue
+    if [ -d "$STORE_S/$base" ]; then   # files that travel with the skill
+      run "mkdir -p '$ACT_S/$base'"; run "cp -R '$STORE_S/$base/.' '$ACT_S/$base/'"
+    fi
     if [ -e "$ACT_S/$base/SKILL.md" ] && cmp -s "$f" "$ACT_S/$base/SKILL.md"; then continue; fi
+    if is_bridge "$ACT_S/$base/SKILL.md" "$f" "$base"; then continue; fi
     say "  skill  $base"
     run "mkdir -p '$ACT_S/$base'"
     run "cp '$f' '$ACT_S/$base/SKILL.md'"
@@ -117,6 +132,7 @@ skills_to_store() {  # skills_to_store <act_dir>   activation -> store (dir -> f
     wanted "$base" || continue
     [ -f "$d/SKILL.md" ] || { say "  ! $base has no SKILL.md — skipped"; continue; }
     if [ -e "$STORE_S/$base.md" ] && cmp -s "$d/SKILL.md" "$STORE_S/$base.md"; then continue; fi
+    if is_bridge "$d/SKILL.md" "$STORE_S/$base.md" "$base"; then say "  = $base is a bridge to .roots — kept"; continue; fi
     say "  skill  $base"
     run "cp '$d/SKILL.md' '$STORE_S/$base.md'"
   done
@@ -210,7 +226,7 @@ case "$CMD" in
     for f in "$STORE_A"/*.md; do
       [ -e "$f" ] || continue
       base="$(basename "$f" .md)"; case "$base" in README|*.template) continue ;; esac
-      if [ ! -e "$ACT_A/$base.md" ]; then say "store-only agent : $base"; drift=1
+      if [ ! -e "$ACT_A/$base.md" ]; then say "store-only agent : $base"
       elif ! cmp -s "$f" "$ACT_A/$base.md"; then say "DRIFT agent      : $base"; drift=1; fi
     done
     for f in "$ACT_A"/*.md; do
@@ -220,8 +236,8 @@ case "$CMD" in
     for f in "$STORE_S"/*.md; do
       [ -e "$f" ] || continue
       base="$(basename "$f" .md)"; case "$base" in README) continue ;; esac
-      if [ ! -e "$ACT_S/$base/SKILL.md" ]; then say "store-only skill : $base"; drift=1
-      elif ! cmp -s "$f" "$ACT_S/$base/SKILL.md"; then say "DRIFT skill      : $base"; drift=1; fi
+      if [ ! -e "$ACT_S/$base/SKILL.md" ]; then say "store-only skill : $base"
+      elif ! cmp -s "$f" "$ACT_S/$base/SKILL.md" && ! is_bridge "$ACT_S/$base/SKILL.md" "$f" "$base"; then say "DRIFT skill      : $base"; drift=1; fi
     done
     for d in "$ACT_S"/*/; do
       [ -e "$d" ] || continue; base="$(basename "$d")"
@@ -234,7 +250,7 @@ case "$CMD" in
         [ -e "$f" ] || continue
         base="$(basename "$f" .md)"; case "$base" in README|*.template) continue ;; esac
         agent_toml "$f" > "$tmp"
-        if [ ! -e "$CDX_A/$base.toml" ]; then say "store-only agent : $base (codex)"; drift=1
+        if [ ! -e "$CDX_A/$base.toml" ]; then say "store-only agent : $base (codex)"
         elif ! cmp -s "$tmp" "$CDX_A/$base.toml"; then say "DRIFT agent      : $base (codex)"; drift=1; fi
       done
       rm -f "$tmp"
@@ -245,8 +261,8 @@ case "$CMD" in
       for f in "$STORE_S"/*.md; do
         [ -e "$f" ] || continue
         base="$(basename "$f" .md)"; case "$base" in README) continue ;; esac
-        if [ ! -e "$CDX_S/$base/SKILL.md" ]; then say "store-only skill : $base (codex)"; drift=1
-        elif ! cmp -s "$f" "$CDX_S/$base/SKILL.md"; then say "DRIFT skill      : $base (codex)"; drift=1; fi
+        if [ ! -e "$CDX_S/$base/SKILL.md" ]; then say "store-only skill : $base (codex)"
+        elif ! cmp -s "$f" "$CDX_S/$base/SKILL.md" && ! is_bridge "$CDX_S/$base/SKILL.md" "$f" "$base"; then say "DRIFT skill      : $base (codex)"; drift=1; fi
       done
       for d in "$CDX_S"/*/; do
         [ -e "$d" ] || continue; base="$(basename "$d")"
@@ -258,7 +274,7 @@ case "$CMD" in
     # skills did not, and nothing checked. Checking it is what makes the rule happen.
     for f in "$STORE_S"/*.md "$STORE_A"/*.md; do
       [ -e "$f" ] || continue
-      case "$(basename "$f")" in README.md) continue ;; esac
+      case "$(basename "$f")" in README.md|patterns.md|workflows.md|prompts.md) continue ;; esac
       head -n1 "$f" | grep -q '^---$' || { say "no front-matter (will not be listed as a command): $f"; drift=1; }
     done
     [ "$drift" -eq 0 ] && say "✓ store and activation are in sync" || say "→ fix with: $0 activate | harvest, and add front-matter where reported"

@@ -55,6 +55,7 @@ needs no credentials — and only a real publish counts as published).
 | [roots-suggest.md](./roots-suggest.md) | **Propose**: something this deployment learned should be in the seed (carries the measurement) |
 | [roots-issue.md](./roots-issue.md) | **Report**: the seed's own text is wrong, ambiguous or silently harmful |
 | [roots-pr.md](./roots-pr.md) | **Merge**: an improvement already written locally, split generic-vs-local, up as a PR |
+| [roots-privacy.md](./roots-privacy.md) | **Before publishing**: clean, read as a stranger, decide what shows, and leave the guard installed |
 | [roots-triage.md](./roots-triage.md) | **Receive**: read what the community opened and decide what enters (the hand coming back) |
 
 > Next candidates: security review of access rights, generating `changelog.md` from commits, module installation smoke-test, changelog→client-facing digest.

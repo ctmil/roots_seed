@@ -1,12 +1,12 @@
 {
-  "seed_version": "1.19",
+  "seed_version": "1.40",
   "created_at": "2026-06-02T00:00:00",
   "layout": "flat",
   "working_mode": "source",
   "project": "roots_seed",
   "canonical_seed": "../roots_seed.md",
   "_canonical_note": "El canonical del seed es el roots_seed.md en la raíz del repo; este .roots NO duplica esa copia.",
-  "description": "Toolkit del seed agentic: la spec (roots_seed.md v1.19) + scripts/ (montaje y coordinación de la flota) + skills/ (biblioteca compartida) + agents/ + recipes/ + glossary/ + tools/ (apps sobre la memoria).",
+  "description": "Toolkit del seed agentic: la spec (roots_seed.md v1.40) + scripts/ (montaje y coordinación de la flota) + skills/ (biblioteca compartida) + agents/ + recipes/ + glossary/ + tools/ (apps sobre la memoria).",
   "scripts": [
     "setup-module.sh",
     "setupbranch.sh",
@@ -16,7 +16,10 @@
     "sync-lock.sh",
     "work-claim.sh",
     "leaf-fall.sh",
-    "roots-upstream.sh"
+    "roots-upstream.sh",
+    "roots-skills-save.py",
+    "roots-public-guard.py",
+    "roots-pseudonyms.py"
   ],
   "skills": [
     "odoo-module-merging",
@@ -26,9 +29,17 @@
     "roots-suggest",
     "roots-issue",
     "roots-pr",
-    "roots-triage"
+    "roots-triage",
+    "roots-privacy"
   ],
   "tools": [
     "forest-dashboard"
-  ]
+  ],
+  "visibility": "public",
+  "visible_roots": [
+    "journal/",
+    "design/",
+    "tasks/todo.md"
+  ],
+  "_visible_roots_note": "Read whole on 24 Dec 2026: technical process, no private information. Plans live in the private forest that works on the seed."
 }
