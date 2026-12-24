@@ -2133,6 +2133,10 @@ scripts/roots-seal.py open  <sealed> --key my-key.txt --out <new-folder>
   post-quantum signature.
 - **One key per person.** Each one hands over only the public half. The private half is ring 1: never in git, a chat or a task,
   with a second copy off that machine.
+- **A changed list is confirmed with the person, never obeyed.** Whoever takes over an account can publish a public key of their
+  own, and would read everything sealed from then on. So `recipients.txt` is never updated by itself from a page, an API or a
+  message: `seal` stops, shows how each new key ends, and goes on (`--list CODE`) after its owner has said the same ending by voice
+  or in person. An agent does not confirm for them.
 - **Sealing needs no secret.** An agent can seal with the public keys alone. It is not given a private key by default: what it
   opens enters its context, and from there goes to the model's provider.
 - **Names show.** Package names, sizes, dates and commit messages are not sealed. Use numbers or codes.

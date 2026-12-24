@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """roots-seal — keep private material in a private repo so that it says nothing if the repo leaks.
 
-  roots-seal.py seal  CLEAR_DIR SEALED_DIR [--names number|keep] [--replace]
+  roots-seal.py seal  CLEAR_DIR SEALED_DIR [--names number|keep] [--replace] [--list CODE]
   roots-seal.py open  SEALED_DIR --key FILE --out NEW_DIR
   roots-seal.py check SEALED_DIR [--clear CLEAR_DIR] [--key FILE]
 
@@ -14,6 +14,8 @@ together with X25519; the content goes in ChaCha20-Poly1305. What is copied toda
   age-keygen -y my-key.txt         # the public half: this line goes in recipients.txt
 
 Sealing needs no secret, so an agent can do it. Opening needs a private key, which an agent is not given by default.
+A changed recipients.txt is not obeyed by itself: whoever slips a key in there reads all that is sealed from then on. seal
+stops, shows the end of each new key, and goes on with --list CODE once the owner of that key has confirmed it.
 Names are not sealed. With --names number (default) a package takes only the leading number of "0042-somebody".
 Standard library only. Exit 0 fine, 1 something to fix, 2 usage."""
 import argparse
@@ -74,17 +76,30 @@ def exposed(folder):
     return ""
 
 
-def save_state(folder, entries):
+def save_state(folder, entries, keys=()):
     path = os.path.join(folder, STATE)
     fd = os.open(path + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f:
-        json.dump({"packages": entries}, f)
+        json.dump({"packages": entries, "keys": list(keys)}, f)
     os.replace(path + ".tmp", path)
 
 
-def load_state(folder):
+def load_state(folder, part="packages"):
     path = os.path.join(folder, STATE)
-    return json.loads(read(path)).get("packages", {}) if os.path.exists(path) else {}
+    return json.loads(read(path)).get(part) or {} if os.path.exists(path) else {}
+
+
+def confirm_list(a, before, keys, who):
+    """A list that is not the one used here before needs a person's yes: sealing for it cannot be taken back."""
+    known = load_state(a.clear, "keys")
+    same = sorted(known) == keys if known else all(e.get("who") == who for e in before.values())
+    if same or (a.list and len(a.list) >= 12 and who.startswith(a.list)):
+        return
+    new = [k for k in keys if k not in known]
+    stop("%s changed since the last time here (%d keys now). %s\n%s\nAsk the owner of each one, by voice or in person, how "
+         "their public key ends; not through the place it came from.\nIf they match: --list %s"
+         % (LIST, len(keys), "New:" if known else "All of them, because this folder has no record of the previous ones:",
+            "\n".join("  ends in " + k[-16:] for k in new) or "  none (somebody was removed)", who[:12]))
 
 
 def recipients(sealed):
@@ -141,6 +156,7 @@ def seal(a):
         stop("the clear copy could end up in the repo (%s): %s" % (why, a.clear))
     path, keys, who = recipients(a.sealed)
     before = load_state(a.clear)
+    confirm_list(a, before, keys, who)
     units = {}
     for entry in sorted(os.listdir(a.clear)):
         if entry == STATE:
@@ -172,7 +188,7 @@ def seal(a):
             after[name] = {"clear": digest(data), "sealed": digest(read(target)), "who": who}
             done += 1
     finally:
-        save_state(a.clear, after)
+        save_state(a.clear, after, keys)
     extra = sorted(f[:-len(EXT)] for f in os.listdir(a.sealed) if f.endswith(EXT) and f[:-len(EXT)] not in units)
     print("%d packages, %d sealed now, %d keys" % (len(units), done, len(keys)))
     if extra:
@@ -270,6 +286,7 @@ def main():
     s.add_argument("sealed")
     s.add_argument("--names", choices=["number", "keep"], default="number")
     s.add_argument("--replace", action="store_true")
+    s.add_argument("--list", metavar="CODE", help="the changed list of keys was confirmed with its people")
     o = sub.add_parser("open")
     o.add_argument("sealed")
     o.add_argument("--key", required=True)

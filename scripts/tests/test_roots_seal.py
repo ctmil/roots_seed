@@ -51,6 +51,12 @@ class Seal(unittest.TestCase):
     def seal(self, *a, code=0):
         return self.run_it("seal", self.clear, self.sealed, *a, code=code)
 
+    def seal_new_list(self, folder=None):
+        """The person confirmed the keys: the code comes from what the tool said when it stopped."""
+        said = self.run_it("seal", folder or self.clear, self.sealed, code=1)
+        self.assertIn("changed since the last time", said)
+        return self.run_it("seal", folder or self.clear, self.sealed, "--list", said.split("--list ")[1].split()[0])
+
     def content(self, *a):
         with open(self.p(*a), "rb") as f:
             return f.read()
@@ -80,9 +86,30 @@ class Seal(unittest.TestCase):
     def test_a_new_list_seals_everything_again(self):
         self.seal()
         self.recipients(self.ana, self.other)
-        self.assertIn("2 sealed now", self.seal())
+        self.assertIn("2 sealed now", self.seal_new_list())
         self.run_it("open", self.sealed, "--key", self.other, "--out", self.p("o1"))
         self.run_it("open", self.sealed, "--key", self.beto, "--out", self.p("o2"), code=1)
+
+    def test_a_key_slipped_into_the_list_reads_nothing(self):
+        self.seal()
+        self.recipients(self.ana, self.beto, self.other)
+        self.write("what was written later", "clear", "7.txt")
+        before = self.tree(self.sealed)
+        said = self.seal(code=1)
+        self.assertIn("ends in " + self.public(self.other)[-16:], said)
+        self.assertNotIn(self.public(self.ana)[-16:], said)         # the ones already known are not asked again
+        self.seal("--list", "0" * 12, code=1)
+        self.seal("--list", "", code=1)
+        self.assertEqual(self.tree(self.sealed), before)
+        self.seal_new_list()
+        self.assertIn("0 sealed now", self.seal())                  # confirmed once, not every time
+
+    def test_a_removed_file_does_not_ask_about_the_list_forever(self):
+        self.seal()
+        os.remove(self.p("clear", "7.txt"))
+        self.recipients(self.ana, self.other)
+        self.seal_new_list()
+        self.seal()
 
     def test_work_sealed_elsewhere_is_not_overwritten(self):
         self.seal()
@@ -102,7 +129,7 @@ class Seal(unittest.TestCase):
         self.assertIn("only the number", self.run_it("check", self.sealed))
         self.assertIn("another list", self.run_it("check", self.sealed, "--key", self.ana, code=1))
         self.assertIn("another list", self.run_it("check", self.sealed, "--clear", self.clear, code=1))
-        self.seal()
+        self.seal_new_list()
         self.run_it("check", self.sealed, "--clear", self.clear, "--key", self.other)
 
     def test_what_was_opened_can_be_edited_and_sealed_back(self):
@@ -119,7 +146,7 @@ class Seal(unittest.TestCase):
         self.recipients(self.ana, self.other)
         out = self.p("second machine")
         self.run_it("open", self.sealed, "--key", self.ana, "--out", out)
-        self.assertIn("2 sealed now", self.run_it("seal", out, self.sealed))
+        self.assertIn("2 sealed now", self.seal_new_list(out))
         self.run_it("open", self.sealed, "--key", self.other, "--out", self.p("o3"))
 
     def test_strange_key_and_altered_package(self):
