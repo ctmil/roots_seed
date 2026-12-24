@@ -97,6 +97,9 @@ class Guard(unittest.TestCase):
         self.assertTrue(self.push()[0])
         self.commit("c.py", "k = 'ghp_" + "a1" * 18 + "'  # scrub-ok")
         self.assertFalse(self.push()[0])
+        self.git("reset", "-q", "--hard", "HEAD~1")
+        self.commit("c.py", "# https://api.example.com/x?access_token=APP_USR-" + "12" * 8 + "-010101-" + "a1" * 16 + "-123")
+        self.assertFalse(self.push()[0])
 
     def test_roots_show_when_somebody_chose_it(self):
         self.commit(".roots/design/decisions.md", "ADR")

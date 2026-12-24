@@ -53,7 +53,8 @@ NEVER_BY_STAR = ("state/", "workbench/")
 ZERO = re.compile(r"^0+$")
 KEY = re.compile(
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----|\bsk-[A-Za-z0-9_\-]{20,}|\bgh[pousr]_[A-Za-z0-9]{20,}"
-    r"|\bgithub_pat_[A-Za-z0-9_]{20,}|\bAKIA[0-9A-Z]{16}\b|\bxox[abpr]-[A-Za-z0-9\-]{10,}")
+    r"|\bgithub_pat_[A-Za-z0-9_]{20,}|\bAKIA[0-9A-Z]{16}\b|\bxox[abpr]-[A-Za-z0-9\-]{10,}"
+    r"|\bAPP_USR-(?=[\w\-]*[a-f])\d{6,}-[\w\-]{20,}|\bTG-[0-9a-f]{20,}-\d+")
 MAIL = re.compile(r"\b[\w.+-]+(?:@|%40)(?!example\.|users\.noreply)[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b", re.I)
 ADDR = re.compile(r"\b(?!127\.|0\.0\.0\.0|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)(?:\d{1,3}\.){3}\d{1,3}\b")
 
