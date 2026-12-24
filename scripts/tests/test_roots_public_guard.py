@@ -70,6 +70,35 @@ class Guard(unittest.TestCase):
             self.assertIn("inner process", err)
             self.git("reset", "-q", "--hard", "HEAD~1")
 
+    def test_a_sealed_package_stops_unless_a_person_decides(self):
+        package = "age-encryption.org/v1\n-> mlkem768x25519 abc\n--- mac\n\0\1"
+        self.commit("vault/7.tar.age", package)
+        ok, err = self.push()
+        self.assertFalse(ok)
+        self.assertIn("sealed package", err)
+        self.assertIn("sealed package", self.guard("--audit")[1])
+        self.commit(".roots/_meta.json", json.dumps({"visibility": "public", "sealed_in_public": True}))
+        self.git("config", "roots.privacy", "strict")
+        self.assertIn("sealed package", self.push()[1])
+        self.git("config", "--unset", "roots.privacy")
+        self.assertTrue(self.push()[0])
+
+    def test_the_clear_copy_of_something_sealed_never_goes(self):
+        self.commit(".roots/_meta.json", json.dumps({"visibility": "public", "sealed_in_public": True}))
+        self.commit("clear/.roots-seal-state.json", "{}")
+        ok, err = self.push()
+        self.assertFalse(ok)
+        self.assertIn("clear copy", err)
+
+    def test_private_age_keys_stop(self):
+        for kind in ("", "PQ-"):
+            self.commit("notes.txt", "AGE-SECRET-KEY-" + kind + "1" + "Q" * 58)
+            ok, err = self.push()
+            self.assertFalse(ok)
+            self.assertIn("a key", err)
+            self.assertNotIn("QQQQ", err)
+            self.git("reset", "-q", "--hard", "HEAD~1")
+
     def test_deleting_it_later_is_not_enough(self):
         self.commit(".roots/tasks/a.md", "plan")
         self.git("rm", "-q", ".roots/tasks/a.md")

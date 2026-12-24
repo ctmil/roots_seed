@@ -2138,7 +2138,8 @@ scripts/roots-seal.py open  <sealed> --key my-key.txt --out <new-folder>
 - **Names show.** Package names, sizes, dates and commit messages are not sealed. Use numbers or codes.
 - **The clear copy stays in ring 1**, ignored by git; the tool does not seal or open where git could pick it up.
 - **Somebody else's package is not overwritten.** If it changed since this machine sealed it, the tool stops: open and compare.
-- **Private repos only, by default.** In a public repo a sealed package is copied forever, waiting for a lost key.
+- **Private repos only, by default.** In a public repo a sealed package is copied forever, waiting for a lost key. The guard
+  stops it before the push, unless a person writes `"sealed_in_public": true` in `_meta.json`; the clear copy and private keys, always.
 
 | It does not | So |
 |---|---|

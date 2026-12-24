@@ -22,10 +22,13 @@ anyone and stays in forks and clones: deleting it later does not bring it back. 
    `.roots/_meta.json`:  "visible_roots": ["design/", "tasks/"]   (or ["*"] for all of them).
    state/ and workbench/ have to be named one by one: `*` does not include them.
 
+3. NOTHING SEALED, by default. A package made with `roots-seal.py` belongs in a private repo. A person may decide otherwise:
+   `"sealed_in_public": true` in `_meta.json`. The clear copy of something sealed never goes.
+
 STRICT, for whoever needs more: `git config roots.privacy strict` (this person, this machine) or
 "privacy": "strict" in `_meta.json` (everybody who works in the repo). Either one is enough and neither can
 lower the other. Then: every push is checked, private repos too; the list of names is required; `scrub-ok`
-and "visible_roots" are not accepted; e-mails and IP addresses stop the push in any file.
+"visible_roots" and "sealed_in_public" are not accepted; e-mails and IP addresses stop the push in any file.
 
 Before publishing, `roots-pseudonyms.py clean` shows what it would clean in the whole repo.
 
@@ -54,10 +57,14 @@ ZERO = re.compile(r"^0+$")
 KEY = re.compile(
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----|\bsk-[A-Za-z0-9_\-]{20,}|\bgh[pousr]_[A-Za-z0-9]{20,}"
     r"|\bgithub_pat_[A-Za-z0-9_]{20,}|\bAKIA[0-9A-Z]{16}\b|\bxox[abpr]-[A-Za-z0-9\-]{10,}"
+    r"|\bAGE-SECRET-KEY-(?:PQ-)?1[0-9A-Z]{20,}"
     r"|\bAPP_USR-(?=[\w\-]*[a-f])\d{6,}-[\w\-]{20,}|\bTG-[0-9a-f]{20,}-\d+")
 MAIL = re.compile(r"\b[\w.+-]+(?:@|%40)(?!example\.|users\.noreply)[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b", re.I)
 ADDR = re.compile(r"\b(?!127\.|0\.0\.0\.0|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)(?:\d{1,3}\.){3}\d{1,3}\b")
 
+
+SEAL_STATE = ".roots-seal-state.json"      # roots-seal.py leaves it beside the clear copy, never beside the sealed one
+SEALED = b"age-encryption.org/v1\n"
 
 NO_LIST = "no list of private names (git config roots.privateNames FILE): names are NOT being checked"
 
@@ -183,12 +190,21 @@ def look(text, inner, names, hard=False):
     return out
 
 
+def about_sealed(path, data, accepted):
+    """What roots-seal.py makes must not reach a public repo: neither what is sealed nor, much less, its clear copy."""
+    if path.split("/")[-1] == SEAL_STATE:
+        return "the clear copy of something sealed is in this folder"
+    if data.startswith(SEALED) and not accepted:
+        return "a sealed package: in public it is copied forever, waiting for a lost key"
+    return None
+
+
 def tell(where, hits):
     return ["%s:%d  %s" % (where, i, what) for i, what in hits[:5]] + (
         ["%s  ...and %d more" % (where, len(hits) - 5)] if len(hits) > 5 else [])
 
 
-def check_commit(sha, names, extra, unlisted, hard=False):
+def check_commit(sha, names, extra, unlisted, hard=False, sealed_ok=False):
     bad = []
     who = sha[:9]
     bad += tell("commit %s, message" % who, look(git("show", "-s", "--format=%B", sha), False, names))
@@ -210,6 +226,9 @@ def check_commit(sha, names, extra, unlisted, hard=False):
         if names and names.search(path):
             bad.append("commit %s, a file  its name carries a private name" % who)
         data = subprocess.run(["git", "cat-file", "blob", blob], capture_output=True).stdout
+        why = about_sealed(path, data, sealed_ok)
+        if why:
+            bad.append("commit %s, %s  %s" % (who, "a file" if names and names.search(path) else path, why))
         if b"\0" in data[:8000]:
             continue
         text = data.decode("utf-8", "replace")
@@ -244,11 +263,12 @@ def pre_push(remote, url, stream):
             if subprocess.run(["git", "cat-file", "-e", old + "^{commit}"], capture_output=True).returncode == 0:
                 have.append("^" + old)
         extra = [] if hard else visible(sha)
+        sealed_ok = not hard and meta(sha).get("sealed_in_public") is True
         new = git("rev-list", "--stdin", input="\n".join([sha] + have).encode()).split()
         for c in new:
             if c not in done:
                 done.add(c)
-                bad += check_commit(c, names, extra, warning is not None, hard)
+                bad += check_commit(c, names, extra, warning is not None, hard, sealed_ok)
     if warning:
         print("roots-public-guard: " + warning, file=sys.stderr)
     if not bad:
@@ -283,6 +303,9 @@ def audit(ref):
         if rel is not None and not allowed(rel, extra):
             bad.append("%s  inner process, not declared visible" % path)
         data = subprocess.run(["git", "cat-file", "blob", blob], capture_output=True).stdout
+        why = about_sealed(path, data, not hard and meta(ref).get("sealed_in_public") is True)
+        if why:
+            bad.append("%s  %s" % (path, why))
         if b"\0" not in data[:8000]:
             bad += tell(path, look(data.decode("utf-8", "replace"), rel is not None, names, hard))
     if warning:
