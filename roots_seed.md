@@ -2133,6 +2133,7 @@ scripts/roots-seal.py open  <sealed> --key my-key.txt --out <new-folder>
 | It does not | So |
 |---|---|
 | take back what somebody already opened | removing a person protects what is sealed from then on; old versions stay in git's history |
+| erase: what was sealed and pushed stays in the history of git | if somebody asks for their data to be deleted, the history and the clones count too |
 | say who sealed a package: anybody with the public keys can make one | who changed it is what the repo's history and permissions say |
 | survive losing every key | two keys at least, and a restore actually tried |
 | replace writing less | the best protected datum is still the one not written |

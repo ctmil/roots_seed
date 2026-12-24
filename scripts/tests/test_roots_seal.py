@@ -94,6 +94,34 @@ class Seal(unittest.TestCase):
         self.assertIn("sealed somewhere else", self.seal(code=1))
         self.assertEqual(self.content("sealed", "7.tar.age"), newer)
 
+    def test_check_sees_that_the_list_changed(self):
+        self.seal()
+        self.recipients(self.ana, self.beto, self.other)            # somebody was added and nothing was sealed again
+        self.assertIn("sealed for 2 keys, the list has 3", self.run_it("check", self.sealed, code=1))
+        self.recipients(self.ana, self.other)                       # one key for another: the number is the same
+        self.assertIn("only the number", self.run_it("check", self.sealed))
+        self.assertIn("another list", self.run_it("check", self.sealed, "--key", self.ana, code=1))
+        self.assertIn("another list", self.run_it("check", self.sealed, "--clear", self.clear, code=1))
+        self.seal()
+        self.run_it("check", self.sealed, "--clear", self.clear, "--key", self.other)
+
+    def test_what_was_opened_can_be_edited_and_sealed_back(self):
+        self.seal()
+        out = self.p("second machine")
+        self.run_it("open", self.sealed, "--key", self.beto, "--out", out)
+        self.assertIn("0 sealed now", self.run_it("seal", out, self.sealed))
+        self.write("from the second machine", "second machine", "7.txt")
+        self.assertIn("1 sealed now", self.run_it("seal", out, self.sealed))
+        self.assertIn("sealed somewhere else", self.seal(code=1))
+
+    def test_opened_after_a_key_was_replaced_is_sealed_for_the_new_list(self):
+        self.seal()
+        self.recipients(self.ana, self.other)
+        out = self.p("second machine")
+        self.run_it("open", self.sealed, "--key", self.ana, "--out", out)
+        self.assertIn("2 sealed now", self.run_it("seal", out, self.sealed))
+        self.run_it("open", self.sealed, "--key", self.other, "--out", self.p("o3"))
+
     def test_strange_key_and_altered_package(self):
         self.seal()
         self.run_it("open", self.sealed, "--key", self.other, "--out", self.p("o1"), code=1)

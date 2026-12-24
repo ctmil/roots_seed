@@ -29,6 +29,7 @@ import tarfile
 STATE = ".roots-seal-state.json"      # beside the clear copy: it has hashes of the clear content, so it never travels
 LIST = "recipients.txt"
 EXT = ".tar.age"
+MARK = "sealed for "                  # inside each package: which list of keys it was sealed for
 
 
 def stop(message, code=1):
@@ -72,7 +73,21 @@ def exposed(folder):
     return ""
 
 
+def save_state(folder, entries):
+    path = os.path.join(folder, STATE)
+    fd = os.open(path + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump({"packages": entries}, f)
+    os.replace(path + ".tmp", path)
+
+
+def load_state(folder):
+    path = os.path.join(folder, STATE)
+    return json.loads(read(path)).get("packages", {}) if os.path.exists(path) else {}
+
+
 def recipients(sealed):
+    """The file, its keys, and a digest that names this exact list."""
     path = os.path.join(sealed, LIST)
     if not os.path.isfile(path):
         stop("missing %s: one public key per line (age1pq1…)" % path)
@@ -82,11 +97,12 @@ def recipients(sealed):
         stop("%s has no keys" % path)
     if any(not k.startswith("age1pq1") for k in keys):
         stop("%s has a key that is not post-quantum (age1pq1…)" % path)
-    return path, sorted(set(keys))
+    keys = sorted(set(keys))
+    return path, keys, digest("\n".join(keys).encode())
 
 
-def pack(path, name):
-    """The same content always gives the same tar: no dates, no owners."""
+def pack(path, name, who):
+    """The same content for the same list always gives the same tar: no dates, no owners."""
     if os.path.islink(path):
         stop("symbolic link, not sealed: %s" % path)
     files = [path]
@@ -98,7 +114,7 @@ def pack(path, name):
                     stop("symbolic link, not sealed: %s" % os.path.join(d, n))
             files += [os.path.join(d, n) for n in names]
     out = io.BytesIO()
-    with tarfile.open(fileobj=out, mode="w", format=tarfile.PAX_FORMAT) as tar:
+    with tarfile.open(fileobj=out, mode="w", format=tarfile.PAX_FORMAT, pax_headers={"comment": MARK + who}) as tar:
         for p in sorted(files):
             info = tarfile.TarInfo(name if p == path else name + "/" + os.path.relpath(p, path).replace(os.sep, "/"))
             data = read(p)
@@ -122,11 +138,8 @@ def seal(a):
     why = exposed(a.clear)
     if why:
         stop("the clear copy could end up in the repo (%s): %s" % (why, a.clear))
-    path, keys = recipients(a.sealed)
-    who = digest("\n".join(keys).encode())
-    state_path = os.path.join(a.clear, STATE)
-    state = json.loads(read(state_path)) if os.path.exists(state_path) else {}
-    before = state.get("packages", {})
+    path, keys, who = recipients(a.sealed)
+    before = load_state(a.clear)
     units = {}
     for entry in sorted(os.listdir(a.clear)):
         if entry == STATE:
@@ -145,9 +158,9 @@ def seal(a):
     try:
         for name, entry in units.items():
             target = os.path.join(a.sealed, name + EXT)
-            data = pack(os.path.join(a.clear, entry), entry)
+            data = pack(os.path.join(a.clear, entry), entry, who)
             old = before.get(name, {})
-            if name not in foreign and os.path.exists(target) and old.get("clear") == digest(data) and old.get("who") == who:
+            if name not in foreign and os.path.exists(target) and old.get("clear") == digest(data):
                 continue
             p = subprocess.run([age(), "-R", path, "-o", target + ".tmp"], input=data, stderr=subprocess.PIPE)
             if p.returncode:
@@ -158,14 +171,17 @@ def seal(a):
             after[name] = {"clear": digest(data), "sealed": digest(read(target)), "who": who}
             done += 1
     finally:
-        fd = os.open(state_path + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w") as f:
-            json.dump({"packages": after}, f)
-        os.replace(state_path + ".tmp", state_path)
+        save_state(a.clear, after)
     extra = sorted(f[:-len(EXT)] for f in os.listdir(a.sealed) if f.endswith(EXT) and f[:-len(EXT)] not in units)
     print("%d packages, %d sealed now, %d keys" % (len(units), done, len(keys)))
     if extra:
         print("sealed without a clear copy here (kept): " + ", ".join(extra))
+
+
+def sealed_for(tar_bytes):
+    with tarfile.open(fileobj=io.BytesIO(tar_bytes)) as tar:
+        mark = tar.pax_headers.get("comment", "")
+    return mark[len(MARK):] if mark.startswith(MARK) else None
 
 
 def unseal(package, key):
@@ -186,7 +202,7 @@ def open_all(a):
     if why:
         stop("what is opened could end up in the repo (%s): %s" % (why, a.out))
     os.makedirs(a.out, mode=0o700, exist_ok=True)
-    failed = []
+    failed, state = [], {}
     for f in found:
         p = unseal(os.path.join(a.sealed, f), a.key)
         if p.returncode:
@@ -194,6 +210,9 @@ def open_all(a):
             continue
         with tarfile.open(fileobj=io.BytesIO(p.stdout)) as tar:
             tar.extractall(a.out, filter="data")
+        state[f[:-len(EXT)]] = {"clear": digest(p.stdout), "sealed": digest(read(os.path.join(a.sealed, f))),
+                                "who": sealed_for(p.stdout)}
+    save_state(a.out, state)          # so this folder can be edited and sealed back from here
     print("%d of %d packages opened" % (len(found) - len(failed), len(found)))
     if failed:
         stop("not opened (another key, or altered): " + ", ".join(failed))
@@ -201,7 +220,9 @@ def open_all(a):
 
 def check(a):
     found, bad, warn = packages(a.sealed), [], []
-    keys = recipients(a.sealed)[1]
+    _path, keys, who = recipients(a.sealed)
+    state = load_state(a.clear) if a.clear and os.path.isdir(a.clear) else {}
+    other_list = "sealed for another list of keys, seal again: "
     if len(keys) < 2:
         warn.append("only one key: if it is lost, nothing opens")
     for f in sorted(os.listdir(a.sealed)):
@@ -217,8 +238,17 @@ def check(a):
             bad.append("not an age file: " + f)
         elif any(not x.startswith(b"-> mlkem768x25519 ") for x in stanzas if not re.match(rb"-> \S*-grease", x)):
             bad.append("sealed for a key that is not post-quantum: " + f)
-        elif a.key and unseal(path, a.key).returncode:
-            bad.append("does not open with this key: " + f)
+        elif sum(x.startswith(b"-> mlkem768x25519 ") for x in stanzas) != len(keys):
+            bad.append("sealed for %d keys, the list has %d, seal again: %s"
+                       % (sum(x.startswith(b"-> mlkem768x25519 ") for x in stanzas), len(keys), f))
+        elif a.key:
+            p = unseal(path, a.key)
+            if p.returncode:
+                bad.append("does not open with this key: " + f)
+            elif sealed_for(p.stdout) != who:
+                bad.append(other_list + f)
+        elif state.get(f[:-len(EXT)], {}).get("sealed") == digest(read(path)) and state[f[:-len(EXT)]].get("who") != who:
+            bad.append(other_list + f)
     if a.clear:
         why = exposed(a.clear)
         if why:
@@ -227,7 +257,7 @@ def check(a):
         print("warning: " + w)
     for b in bad:
         print("problem: " + b)
-    print("%d packages, %d keys, %d problems%s" % (len(found), len(keys), len(bad), "" if a.key else " (opening not tried: no --key)"))
+    print("%d packages, %d keys, %d problems%s" % (len(found), len(keys), len(bad), "" if a.key else " (no --key: opening not tried, and only the number of keys compared where --clear has no record)"))
     return 1 if bad else 0
 
 
