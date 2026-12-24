@@ -7,7 +7,8 @@
 
 Each file or folder directly inside CLEAR_DIR becomes one package, SEALED_DIR/<name>.tar.age, readable only by the keys
 listed in SEALED_DIR/recipients.txt. The cryptography is age's (https://github.com/FiloSottile/age, 1.3 or later); nothing
-here is home-made. Only post-quantum keys are accepted (age1pq1…): what is copied today must still be closed in twenty years.
+here is home-made. Only hybrid post-quantum keys are accepted (age1pq1…): ML-KEM-768 (NIST FIPS 203)
+together with X25519; the content goes in ChaCha20-Poly1305. What is copied today must still be closed in twenty years.
 
   age-keygen -pq -o my-key.txt     # each person, on their own machine; the file never leaves it, except for a second copy
   age-keygen -y my-key.txt         # the public half: this line goes in recipients.txt

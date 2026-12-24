@@ -12,7 +12,7 @@
 **Changelog:**
 
 - **1.42** (24 December 2026) — **Sealed: kept in the system, unreadable if it leaks.** `roots-seal.py` keeps private material in a
-  private repo with `age` and post-quantum keys, one per person; an agent can seal without being able to open (§ *Privacy*).
+  private repo with `age` and hybrid post-quantum encryption, **ML-KEM-768 + X25519** (X-Wing), one key per person; an agent can seal without being able to open (§ *Privacy*).
 - **1.41** (24 December 2026) — **Where each thing lives, and the same shape at every scale.** Three rings (this machine · private ·
   public) say where what is written may go: the kitchen of the work never reaches a public repo, and its backup is a **private**
   git. And the **fractal** rule: a person's forest, a client and a project have the same structure, each with its own `.roots/`
@@ -2118,9 +2118,19 @@ scripts/roots-seal.py check <sealed> --clear <clear> --key my-key.txt
 scripts/roots-seal.py open  <sealed> --key my-key.txt --out <new-folder>
 ```
 
-- **An open tool, never our own cryptography.** [`age`](https://github.com/FiloSottile/age) (BSD-3), 1.3 or later, with its
-  post-quantum keys (`age1pq1…`, ML-KEM-768 + X25519). What is copied today can be opened in twenty years, so older key types,
-  SSH keys included, are refused.
+- **An open tool, never our own cryptography.** [`age`](https://github.com/FiloSottile/age) (BSD-3), 1.3 or later, and
+  only with its post-quantum keys (`age1pq1…`). A repo copied today can wait for the quantum computer that opens it, so older key
+  types, SSH keys included, are refused.
+- **The encryption has a name: hybrid ML-KEM-768 + X25519** (`MLKEM768-X25519`, also called X-Wing).
+
+  | Part | Algorithm | Why |
+  |---|---|---|
+  | Who can open it, against a quantum computer | **ML-KEM-768**, the lattice-based standard of NIST, [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) (2024), known before as Kyber | elliptic curves alone would fall |
+  | Who can open it, against today's computers | **X25519**, elliptic curve | ML-KEM is young: if a flaw appears in it, this one still holds. Both have to be broken |
+  | The content | **ChaCha20-Poly1305**, with a 256-bit key | an altered package does not open |
+
+  It is specified in public: [the age format](https://github.com/C2SP/C2SP/blob/main/age.md). It protects who can read; it is not a
+  post-quantum signature.
 - **One key per person.** Each one hands over only the public half. The private half is ring 1: never in git, a chat or a task,
   with a second copy off that machine.
 - **Sealing needs no secret.** An agent can seal with the public keys alone. It is not given a private key by default: what it
