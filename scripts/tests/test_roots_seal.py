@@ -49,13 +49,15 @@ class Seal(unittest.TestCase):
         return r.stdout + r.stderr
 
     def seal(self, *a, code=0):
+        if not code and not os.path.exists(os.path.join(self.clear, ".roots-seal-state.json")):
+            return self.seal_new_list(None, *a)          # the first time the list is always confirmed
         return self.run_it("seal", self.clear, self.sealed, *a, code=code)
 
-    def seal_new_list(self, folder=None):
+    def seal_new_list(self, folder=None, *a):
         """The person confirmed the keys: the code comes from what the tool said when it stopped."""
-        said = self.run_it("seal", folder or self.clear, self.sealed, code=1)
-        self.assertIn("changed since the last time", said)
-        return self.run_it("seal", folder or self.clear, self.sealed, "--list", said.split("--list ")[1].split()[0])
+        said = self.run_it("seal", folder or self.clear, self.sealed, *a, code=1)
+        self.assertIn("Ask the owner of each one", said)
+        return self.run_it("seal", folder or self.clear, self.sealed, *a, "--list", said.split("--list ")[1].split()[0])
 
     def content(self, *a):
         with open(self.p(*a), "rb") as f:
@@ -90,6 +92,12 @@ class Seal(unittest.TestCase):
         self.run_it("open", self.sealed, "--key", self.other, "--out", self.p("o1"))
         self.run_it("open", self.sealed, "--key", self.beto, "--out", self.p("o2"), code=1)
 
+    def test_the_first_time_every_key_is_confirmed(self):
+        said = self.seal(code=1)
+        for key in (self.ana, self.beto):
+            self.assertIn("ends in " + self.public(key)[-16:], said)
+        self.assertEqual(os.listdir(self.sealed), ["recipients.txt"])
+
     def test_a_key_slipped_into_the_list_reads_nothing(self):
         self.seal()
         self.recipients(self.ana, self.beto, self.other)
@@ -115,7 +123,7 @@ class Seal(unittest.TestCase):
         self.seal()
         shutil.copytree(self.clear, self.p("clear2"), ignore=shutil.ignore_patterns(".roots-seal*"))
         self.write("newer", "clear2", "7.txt")
-        self.run_it("seal", self.p("clear2"), self.sealed, "--replace")
+        self.seal_new_list(self.p("clear2"), "--replace")
         newer = self.content("sealed", "7.tar.age")
         self.write("older", "clear", "7.txt")
         self.assertIn("sealed somewhere else", self.seal(code=1))
@@ -203,6 +211,7 @@ class Seal(unittest.TestCase):
 
     @unittest.skipIf(os.name == "nt", "symbolic links")
     def test_symbolic_links_are_refused(self):
+        self.seal()
         os.symlink(self.ana, self.p("clear", "0042-somebody", "link"))
         self.assertIn("symbolic link", self.seal(code=1))
 

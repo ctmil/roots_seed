@@ -14,7 +14,7 @@ together with X25519; the content goes in ChaCha20-Poly1305. What is copied toda
   age-keygen -y my-key.txt         # the public half: this line goes in recipients.txt
 
 Sealing needs no secret, so an agent can do it. Opening needs a private key, which an agent is not given by default.
-A changed recipients.txt is not obeyed by itself: whoever slips a key in there reads all that is sealed from then on. seal
+A new or changed recipients.txt is not obeyed by itself: whoever slips a key in there reads all that is sealed from then on. seal
 stops, shows the end of each new key, and goes on with --list CODE once the owner of that key has confirmed it.
 Names are not sealed. With --names number (default) a package takes only the leading number of "0042-somebody".
 Standard library only. Exit 0 fine, 1 something to fix, 2 usage."""
@@ -92,13 +92,13 @@ def load_state(folder, part="packages"):
 def confirm_list(a, before, keys, who):
     """A list that is not the one used here before needs a person's yes: sealing for it cannot be taken back."""
     known = load_state(a.clear, "keys")
-    same = sorted(known) == keys if known else all(e.get("who") == who for e in before.values())
+    same = sorted(known) == keys if known else bool(before) and all(e.get("who") == who for e in before.values())
     if same or (a.list and len(a.list) >= 12 and who.startswith(a.list)):
         return
     new = [k for k in keys if k not in known]
-    stop("%s changed since the last time here (%d keys now). %s\n%s\nAsk the owner of each one, by voice or in person, how "
+    stop("%s %s (%d keys). %s\n%s\nAsk the owner of each one, by voice or in person, how "
          "their public key ends; not through the place it came from.\nIf they match: --list %s"
-         % (LIST, len(keys), "New:" if known else "All of them, because this folder has no record of the previous ones:",
+         % (LIST, "changed since the last time here" if known or before else "is new for this folder", len(keys), "New:" if known else "All of them:",
             "\n".join("  ends in " + k[-16:] for k in new) or "  none (somebody was removed)", who[:12]))
 
 
@@ -156,7 +156,6 @@ def seal(a):
         stop("the clear copy could end up in the repo (%s): %s" % (why, a.clear))
     path, keys, who = recipients(a.sealed)
     before = load_state(a.clear)
-    confirm_list(a, before, keys, who)
     units = {}
     for entry in sorted(os.listdir(a.clear)):
         if entry == STATE:
@@ -165,6 +164,7 @@ def seal(a):
         if name in units:
             stop("two entries for package %s: %s and %s" % (name, units[name], entry))
         units[name] = entry
+    confirm_list(a, before, keys, who)
     # A package that is not the one this machine left there is somebody else's work: sealing over it would lose it.
     foreign = [n for n in units if os.path.exists(os.path.join(a.sealed, n + EXT))
                and digest(read(os.path.join(a.sealed, n + EXT))) != before.get(n, {}).get("sealed")]
@@ -286,7 +286,7 @@ def main():
     s.add_argument("sealed")
     s.add_argument("--names", choices=["number", "keep"], default="number")
     s.add_argument("--replace", action="store_true")
-    s.add_argument("--list", metavar="CODE", help="the changed list of keys was confirmed with its people")
+    s.add_argument("--list", metavar="CODE", help="the list of keys was confirmed with its people")
     o = sub.add_parser("open")
     o.add_argument("sealed")
     o.add_argument("--key", required=True)
