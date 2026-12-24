@@ -7,10 +7,12 @@
 > **distributed copy** and out of date with respect to the canonical (compare the `Version` field /
 > changelog). The seed evolves — do not assume this copy is the latest. See § "Sync with the canonical upstream".
 
-**Version:** 1.41
+**Version:** 1.42
 
 **Changelog:**
 
+- **1.42** (24 December 2026) — **Sealed: kept in the system, unreadable if it leaks.** `roots-seal.py` keeps private material in a
+  private repo with `age` and post-quantum keys, one per person; an agent can seal without being able to open (§ *Privacy*).
 - **1.41** (24 December 2026) — **Where each thing lives, and the same shape at every scale.** Three rings (this machine · private ·
   public) say where what is written may go: the kitchen of the work never reaches a public repo, and its backup is a **private**
   git. And the **fractal** rule: a person's forest, a client and a project have the same structure, each with its own `.roots/`
@@ -760,6 +762,7 @@ The `.roots/` structure is **tool-agnostic** and stands on its own, but persiste
 | `roots-skills-save.py` | Saves in `.roots/` every skill and agent designed in a tool's folder, by itself (§ *Agents and skills*) |
 | `roots-public-guard.py` | Before a push to a public repo: stops private information and undeclared inner process (§ *Privacy*) |
 | `roots-pseudonyms.py` | Private names ↔ codes, with the table in a private place; `clean` for the whole repo (§ *Privacy*) |
+| `roots-seal.py` | Private material sealed with `age` for the people on a list: `seal` · `open` · `check` (§ *Privacy*). Needs age 1.3 or later |
 | `roots-upstream.sh` | Contributions up to the public seed: `check` · `scrub` · `issue` · `url` (§ *Contributing to the upstream*) |
 | `roots-report.py` | **The whole forest at once**: every Tree x Branch, ranked by what can still be **lost** — uncommitted `.roots/` memory first, the bench weighted at zero. Prints its weights and the reason per row. Read-only git queries |
 | `roots-seed-audit.py` | **Before re-distributing a bumped seed**: classifies every local copy as FIEL / BANNER / DIVERGE(n) / ORPHAN by hashing it *normalized* against every historical canonical, so an update does not delete contributions nobody sent up |
@@ -2098,8 +2101,41 @@ valuable, it belongs to the person, and most of it is for nobody else. Every fil
 - **A backup is not a publication.** Losing the kitchen because it was on one disk is as avoidable as leaking it. Offer the private
   backup; do not turn it on by yourself, and check that the remote is private before the first push **and** later: a repo can be
   made public afterwards, with its whole history.
-- **Private is not the same as secret.** Whoever has access to the private repo reads it all. Keys stay in ring 1.
+- **Private is not the same as secret.** Whoever has access to the private repo reads it all. Keys stay in ring 1; what must be
+  shared with a few is **sealed** (below).
 - **Ring 2 of a public project lives one level up:** in the private forest that contains it (below, *the same shape at every scale*).
+
+### Sealed: kept in the system, unreadable if it leaks
+
+Some information has to live with the project (backed up, versioned, shared with a few) and must still say nothing if the repo
+leaks. That is a **sealed** package: it lives in ring 2, and only the people on its list can open it.
+
+```bash
+age-keygen -pq -o my-key.txt                       # each person, once, on their own machine
+age-keygen -y my-key.txt                           # the public half: a line in <sealed>/recipients.txt
+scripts/roots-seal.py seal  <clear> <sealed>       # one package per file or folder; only what changed
+scripts/roots-seal.py check <sealed> --clear <clear> --key my-key.txt
+scripts/roots-seal.py open  <sealed> --key my-key.txt --out <new-folder>
+```
+
+- **An open tool, never our own cryptography.** [`age`](https://github.com/FiloSottile/age) (BSD-3), 1.3 or later, with its
+  post-quantum keys (`age1pq1…`, ML-KEM-768 + X25519). What is copied today can be opened in twenty years, so older key types,
+  SSH keys included, are refused.
+- **One key per person.** Each one hands over only the public half. The private half is ring 1: never in git, a chat or a task,
+  with a second copy off that machine.
+- **Sealing needs no secret.** An agent can seal with the public keys alone. It is not given a private key by default: what it
+  opens enters its context, and from there goes to the model's provider.
+- **Names show.** Package names, sizes, dates and commit messages are not sealed. Use numbers or codes.
+- **The clear copy stays in ring 1**, ignored by git; the tool does not seal or open where git could pick it up.
+- **Somebody else's package is not overwritten.** If it changed since this machine sealed it, the tool stops: open and compare.
+- **Private repos only, by default.** In a public repo a sealed package is copied forever, waiting for a lost key.
+
+| It does not | So |
+|---|---|
+| take back what somebody already opened | removing a person protects what is sealed from then on; old versions stay in git's history |
+| say who sealed a package: anybody with the public keys can make one | who changed it is what the repo's history and permissions say |
+| survive losing every key | two keys at least, and a restore actually tried |
+| replace writing less | the best protected datum is still the one not written |
 
 ### Pseudonyms: the original forest still understands
 

@@ -71,5 +71,6 @@ Advantage: git objects are shared across versions of the same repo (history is n
 - **`roots-skills-save.py`** — every skill and agent designed in a tool's folder is saved in `.roots/`; run it as a session hook (`--hook`). Never overwrites a change made in the store, never saves a key.
 - **`roots-public-guard.py`** — pre-push hook (`--install`): in a public repo it stops private names, keys, e-mails, addresses and inner process not declared in `visible_roots`. `--audit` shows what is already out. `git config roots.privacy strict` for more.
 - **`roots-pseudonyms.py`** — private names ↔ random codes; the table stays private. `add` · `hide` · `read` · `code` · `clean [--apply]`.
+- **`roots-seal.py`** — private material in a private repo that says nothing if it leaks: `seal` · `open` · `check`. Uses `age` (1.3 or later), post-quantum keys only.
 - **`tests/`** — `python3 scripts/tests/test_<name>.py`, no dependencies.
 - **`roots-memory-check.py`** — the memory INDEX against its load budget (where the harness cuts it, how many entries never arrive, the longest ones; budget in **characters**, 25,000 / 200 lines by default) + provenance (`origin:`) and the **human lock** (`lock: human` / `lock_hash`): locked files whose body changed, with uncommitted edits, or touched by recent commits. Warns, never blocks. Only write: `--stamp FILE`, a human pinning a file.
