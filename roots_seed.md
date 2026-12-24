@@ -7,10 +7,15 @@
 > **distributed copy** and out of date with respect to the canonical (compare the `Version` field /
 > changelog). The seed evolves — do not assume this copy is the latest. See § "Sync with the canonical upstream".
 
-**Version:** 1.40
+**Version:** 1.41
 
 **Changelog:**
 
+- **1.41** (24 December 2026) — **Where each thing lives, and the same shape at every scale.** Three rings (this machine · private ·
+  public) say where what is written may go: the kitchen of the work never reaches a public repo, and its backup is a **private**
+  git. And the **fractal** rule: a person's forest, a client and a project have the same structure, each with its own `.roots/`
+  and its own git, so any of them can be shared, moved or closed without dragging the others. § *Privacy* → *Three rings*,
+  § *Forest Model* → *The same shape at every scale*.
 - **1.40** (24 December 2026) — **Responsibility: what a forest shows, and what it keeps.** The seed said "roots are private,
   folios are exposed" and "scrub before publishing", and nothing made it happen: private names were found in the `.roots/` of a
   public repository, and in this seed's own, inside the plan that dealt with not leaking them. Now: **(1)** the idea is in
@@ -819,6 +824,33 @@ The metaphor starts at `.roots` and goes up:
 > **The first five terms are structural — they name what must stay. `Leaf` is the sixth, and it
 > names what must GO** (§ *Workbench*): an artifact with no place in the ontology ends up on the
 > ground — measured once as 1929 loose files invisible to `git status`.
+
+### The same shape at every scale
+
+A person's forest, a client inside a workspace and a project of that person are **the same thing at different sizes**: a folder with
+its `.roots/`, its own git and, if it needs them, others like it inside. What was learned to work at one scale works at all of them.
+
+```
+<forest>/                     git of the person: private
+├── .roots/                   how THEY work: skills, agents, what is going on, forest.json
+└── projects/                 ignored by the git above
+    ├── <project-a>/          its own git
+    │   ├── .roots/           what this project is and why, for whoever works on it
+    │   └── ...
+    └── <project-b>/          its own git, and the same again
+```
+
+1. **Each one is whole.** A project is born with its `.roots/` and its git, and is understood without the forest around it. It can be
+   shared, moved to another person or closed, and nothing else moves.
+2. **The one above points, it does not contain.** The forest's git ignores its projects and lists them in `forest.json`. Two gits
+   never follow the same file: that is what keeps gits inside folders of other gits from becoming a problem.
+3. **Access goes down one step at a time.** Sharing a project shares **its** roots, never those of the forest nor of its siblings.
+4. **What a project cannot show, the one above keeps.** The kitchen of a public or shared project goes in the private forest,
+   `.roots/<project>/`.
+5. **Knowledge goes both ways, by copy and on purpose.** Skills come down to the project that needs them; what a project teaches goes up
+   to the forest, clean of the particular case, and from the forest to the seed.
+6. **It does not divide for its own sake.** A new level is worth it when it has its own life: other people, another pace, another
+   destination. A piece inside a project is a folder until it needs to be on its own.
 
 ### Axes of each Tree (orthogonal)
 
@@ -2050,6 +2082,24 @@ publishes its memory** — `state/` and `journal/` included. The next section is
 | **Pseudonymisation** | when it matters that it is *the same* client as last time, a **code** takes the place of the name, and the table stays private |
 | **Purpose** | what a client told you to solve their problem was not told to you to be published |
 | **Irreversibility** | what was pushed to a public repo stays in forks, clones and caches. Deleting it afterwards is damage control, not a fix |
+
+### Three rings: where each thing may live
+
+Working with an agent leaves a record of the kitchen: conversations, doubts, what a client told you, attempts that failed. It is
+valuable, it belongs to the person, and most of it is for nobody else. Every file is in one of three rings:
+
+| Ring | What | Where |
+|---|---|---|
+| **1. This machine** | keys, raw material, captures, dumps | `workbench/`, `state/*.secret`: out of git. It never leaves |
+| **2. Private** | the kitchen: plans, diagnoses, conversations, journal, the table of pseudonyms | `.roots/`, in the person's folder. Its backup, if they want one, is a **private** git |
+| **3. Public** | what somebody decided to show, already clean | folios, manuals, changelog, and the roots declared visible |
+
+- **Without a decision, it is ring 2.** Moving outward is always an act of a person; moving inward needs no permission.
+- **A backup is not a publication.** Losing the kitchen because it was on one disk is as avoidable as leaking it. Offer the private
+  backup; do not turn it on by yourself, and check that the remote is private before the first push **and** later: a repo can be
+  made public afterwards, with its whole history.
+- **Private is not the same as secret.** Whoever has access to the private repo reads it all. Keys stay in ring 1.
+- **Ring 2 of a public project lives one level up:** in the private forest that contains it (below, *the same shape at every scale*).
 
 ### Pseudonyms: the original forest still understands
 

@@ -8,13 +8,13 @@
 
 `roots_seed` es la **fuente de verdad** de la estructura `.roots/` (memoria persistente para agentes IA y humanos). Contiene:
 
-- **`roots_seed.md`** — la spec/plantilla maestra (**v1.40**). Define modos, estructura, estándares y protocolos.
+- **`roots_seed.md`** — la spec/plantilla maestra (**v1.41**). Define modos, estructura, estándares y protocolos.
 - **`tools/`** — utilidades que operan sobre `.roots/` y flotas de repos. Tool-agnostic, sin dependencias pesadas.
 - **`.roots/`** (este) — memoria del propio toolkit, en modo **flat**.
 
 ## Estado actual
 
-Spec en **v1.40** — *privacidad: raíces a la vista, a propósito y sin nada privado*. Desde la v1.19, *la capa de entrega*: El seed dejó de ser sólo un formato de memoria: además de
+Spec en **v1.41** — *privacidad: raíces a la vista, a propósito y sin nada privado*. Desde la v1.19, *la capa de entrega*: El seed dejó de ser sólo un formato de memoria: además de
 cómo se GUARDA, ahora define cómo se ENTREGA (inbox, manifiesto, acta de pre-compactación, guard de
 contexto) y trae los dos semáforos (`sync-lock` sobre worktrees, `work-claim` sobre el trabajo).
 

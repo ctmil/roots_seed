@@ -42,6 +42,8 @@ Not just for code: the same model spans software, design and narrative. See **[`
 
 It ships with a small toolkit: **`scripts/`** mount the substrate (bare + worktrees), **`skills/`** are a shared library of well-designed strategies, and **`tools/`** are apps that read the memory — first among them the **`forest-dashboard`**.
 
+> **v1.41, the same shape at every scale:** a forest, a client and a project have the same structure, each with its own `.roots/` and git; and three rings (this machine, private, public) say where each thing may live.
+>
 > **v1.40, responsibility:** roots live below ground; some may show, on purpose and with nothing private in them. `scripts/roots-public-guard.py` stops a push that would publish private information, `scripts/roots-pseudonyms.py` turns names into codes only your forest can read back, a **strict** level can be forced, and `scripts/roots-skills-save.py` saves by itself every skill you design.
 >
 > **v1.37 adds `htree.py propose`:** a forest proposes a feature in the Florum (dry-run unless `--yes`), which is also how a rule pinned by the human gets changed. **v1.36 adds `scripts/roots-memory-check.py`:** the memory index has a budget and what does not fit is never read; and a memory marked `lock: human` is not the agent's to rewrite.

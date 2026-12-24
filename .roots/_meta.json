@@ -1,12 +1,12 @@
 {
-  "seed_version": "1.40",
+  "seed_version": "1.41",
   "created_at": "2026-06-02T00:00:00",
   "layout": "flat",
   "working_mode": "source",
   "project": "roots_seed",
   "canonical_seed": "../roots_seed.md",
   "_canonical_note": "El canonical del seed es el roots_seed.md en la raíz del repo; este .roots NO duplica esa copia.",
-  "description": "Toolkit del seed agentic: la spec (roots_seed.md v1.40) + scripts/ (montaje y coordinación de la flota) + skills/ (biblioteca compartida) + agents/ + recipes/ + glossary/ + tools/ (apps sobre la memoria).",
+  "description": "Toolkit del seed agentic: la spec (roots_seed.md v1.41) + scripts/ (montaje y coordinación de la flota) + skills/ (biblioteca compartida) + agents/ + recipes/ + glossary/ + tools/ (apps sobre la memoria).",
   "scripts": [
     "setup-module.sh",
     "setupbranch.sh",
