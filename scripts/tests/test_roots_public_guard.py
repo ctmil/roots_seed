@@ -130,6 +130,17 @@ class Guard(unittest.TestCase):
         self.commit("c.py", "# https://api.example.com/x?access_token=APP_USR-" + "12" * 8 + "-010101-" + "a1" * 16 + "-123")
         self.assertFalse(self.push()[0])
 
+    def test_a_module_version_is_not_an_address(self):
+        self.commit(".roots/docs/a.md", "## 16.0.26.759 · 18.0.26.103 · 19.1.26.750 · 1.2.3.4.5 · 300.1.1.1")
+        self.assertTrue(self.push()[0])
+        self.commit(".roots/docs/a.md", "the server is at 45.79.214.86")
+        ok, err = self.push()
+        self.assertFalse(ok)
+        self.assertIn("an IP address", err)
+        self.git("reset", "-q", "--hard", "HEAD~1")
+        self.commit(".roots/docs/a.md", "a private one: 10.0.0.5")
+        self.assertFalse(self.push()[0])
+
     def test_roots_show_when_somebody_chose_it(self):
         self.commit(".roots/design/decisions.md", "ADR")
         self.assertFalse(self.push()[0])

@@ -61,6 +61,18 @@ KEY = re.compile(
     r"|\bAPP_USR-(?=[\w\-]*[a-f])\d{6,}-[\w\-]{20,}|\bTG-[0-9a-f]{20,}-\d+")
 MAIL = re.compile(r"\b[\w.+-]+(?:@|%40)(?!example\.|users\.noreply)[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b", re.I)
 ADDR = re.compile(r"\b(?!127\.|0\.0\.0\.0|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)(?:\d{1,3}\.){3}\d{1,3}\b")
+# An Odoo module version has the same shape as an address: 16.0.26.103 (series . 0 . year . build). It is told
+# apart by that shape; 10.0.0.5 still counts as an address.
+VERSION = re.compile(r"^(?:[89]|1[0-9]|2[0-9])\.[01]\.2[0-9]\.")
+
+
+def has_address(line):
+    for m in ADDR.finditer(line):
+        parts = m.group().split(".")
+        if all(int(p) <= 255 for p in parts) and not VERSION.match(m.group()) \
+                and not re.search(r"[0-9]\.$", line[:m.start()]) and not re.match(r"\.[0-9]", line[m.end():]):
+            return True
+    return False
 
 
 SEAL_STATE = ".roots-seal-state.json"      # roots-seal.py leaves it beside the clear copy, never beside the sealed one
@@ -185,7 +197,7 @@ def look(text, inner, names, hard=False):
         if hard or (inner and "scrub-ok" not in line):
             if MAIL.search(line):
                 out.append((i, "an e-mail address"))
-            if ADDR.search(line):
+            if has_address(line):
                 out.append((i, "an IP address"))
     return out
 
