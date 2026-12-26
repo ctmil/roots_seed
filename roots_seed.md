@@ -2137,6 +2137,8 @@ scripts/roots-seal.py open  <sealed> --key my-key.txt --out <new-folder>
   own, and would read everything sealed from then on. So `recipients.txt` is never updated by itself from a page, an API or a
   message: `seal` stops, shows how each key it does not know ends, and goes on (`--list CODE`) after its owner has said the same ending by voice
   or in person. An agent does not confirm for them.
+  The ending is read from the key file the person kept, never from a page: a page shows whatever its database says, and
+  whoever can write in that database can show a key of their own there.
 - **Sealing needs no secret.** An agent can seal with the public keys alone. It is not given a private key by default: what it
   opens enters its context, and from there goes to the model's provider.
 - **Names show.** Package names, sizes, dates and commit messages are not sealed. Use numbers or codes.
