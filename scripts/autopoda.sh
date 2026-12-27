@@ -19,24 +19,33 @@
 #   6 not trunk              deploy branches (TRUNK list) are the trunk: they never dry.
 # A pruned branch FALLS (its LOCAL ref is deleted) when it is also ≥ FALL_DAYS without light and the remote has
 # the SAME tip (pushed first if not). The remote branch stays as the memory of the code (0 local bytes).
+#
+# PUBLIC TREES. That memory is not for everybody: in a public repo it is a list of clients, tickets and attempts.
+#   git config roots.memoryRemote <remote>   a PRIVATE remote that keeps the work branches (default: origin)
+# With it, `fall` looks and pushes there, never to origin, and `unpublish` takes the work branches off origin.
+# If origin is public and no private remote is declared, `fall` pushes nothing.
 # Each prune/fall leaves a RING line in <FOREST>/.roots/journal/autopoda.log (versioned), plus a summary with GB.
 #
 # Usage:  autopoda.sh status <tree>            # what is dry / prunable (touches nothing)
 #         autopoda.sh prune  <tree> [--apply]  # prune dry worktrees (dry-run without --apply)
 #         autopoda.sh fall   <tree> [--apply]  # drop local refs of old, pruned branches
+#         autopoda.sh unpublish <tree> [--apply]  # delete work branches from a public origin, once the private
+#                                              # remote holds every commit (what is missing goes to refs/unpublished/)
 # <tree> = the Tree's folder at the root of the Forest, holding its .bare (bare+worktrees pattern).
 #
 # Config (env):
-#   FOREST       root of the workspace          (default: $CLAUDE_PROJECT_DIR, else $PWD)
+#   FOREST       root of the workspace          (default: the one holding this copy, else $CLAUDE_PROJECT_DIR, else $PWD)
 #   CLAIM_DIR    work-claim folder              (default: $FOREST/.claims — same as work-claim.sh)
 #   PRUNE_DAYS   days without light to prune    (default 14 — reversible: the branch stays in the bare)
 #   FALL_DAYS    days without light to fall     (default 90)
 #   TRUNK        deploy branches, space-separated (default "main master 16.0 17.0 18.0 19.0 20.0 lab devel")
 #   FALL_GLOB    which local refs may fall      (default 'refs/heads/claude/*' — task branches only)
-#   ONLY=<branch> (fall) one single branch: verify one case before the batch.
+#   ONLY=<branch> (fall, unpublish) one single branch: verify one case before the batch.
 # Daily cron example (one line per Tree):
 #   23 4 * * * cd <FOREST> && for t in <tree>; do scripts/autopoda.sh prune $t --apply; scripts/autopoda.sh fall $t --apply; done >> .roots/workbench/autopoda-cron.log 2>&1
 set -uo pipefail
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+case "$HERE" in */.roots/scripts) FOREST="${FOREST:-${HERE%/.roots/scripts}}";; esac      # a copy inside a Forest serves that Forest
 FOREST="${FOREST:-${CLAUDE_PROJECT_DIR:-$PWD}}"
 CLAIM_DIR="${CLAIM_DIR:-$FOREST/.claims}"
 RING=$FOREST/.roots/journal/autopoda.log
@@ -44,9 +53,17 @@ PRUNE_DAYS=${PRUNE_DAYS:-14}; FALL_DAYS=${FALL_DAYS:-90}
 TRUNK=${TRUNK:-${DEPLOY:-"main master 16.0 17.0 18.0 19.0 20.0 lab devel"}}
 FALL_GLOB=${FALL_GLOB:-'refs/heads/claude/*'}
 cmd=${1:-status}; tree=${2:-}; apply=0; [ "${3:-}" = "--apply" ] && apply=1
-[ -n "$tree" ] || { sed -n '2,38p' "$0"; exit 2; }
+[ -n "$tree" ] || { sed -n '2,47p' "$0"; exit 2; }
 T=$FOREST/$tree; B=$T/.bare; [ -d "$B" ] || { echo "no $B (FOREST=$FOREST)"; exit 2; }
 G="git --git-dir=$B"
+MEM=$($G config roots.memoryRemote || echo origin)
+GUARD=$HERE/roots-public-guard.py
+# A nightly run may start before the network is up: retry ONLY when the network is what failed (bad access fails at once).
+fetch_retry(){ local i err; for i in $(seq "${NET_TRIES:-10}"); do err=$($G fetch -q "$1" 2>&1) && return 0
+  grep -qiE "resolve hostname|network is unreachable|timed out|no route to host" <<<"$err" || break
+  [ "$i" -lt "${NET_TRIES:-10}" ] && sleep "${NET_SLEEP:-30}"; done; printf '%s\n' "$err" >&2; return 1; }
+# 0 = private for sure. Unknown counts as public: what gets published cannot be taken back.
+private(){ [ "$(cd "$B" && python3 "$GUARD" --visibility "$1" 2>/dev/null)" = private ]; }
 now=$(date +%s); stamp=$(date -u +%Y-%m-%dT%H:%MZ)
 is_trunk(){ local b=${1#refs/heads/}; for d in $TRUNK; do [ "$b" = "$d" ] && return 0; done; return 1; }
 # criterion 1: FRUITED = its commits are in the trunk (merge/ff); POLLINATED = its CONTENT reached the trunk
@@ -62,7 +79,7 @@ cwd_inside(){ local w=$1 p; for p in /proc/[0-9]*/cwd; do [[ "$(readlink "$p" 2>
 claimed(){ grep -lsF -- "${1#refs/heads/}" "$CLAIM_DIR"/*.claim 2>/dev/null | head -1; }
 
 if [ "$cmd" = status ] || [ "$cmd" = prune ]; then
-  $G fetch -q origin 2>/dev/null || echo "⚠ fetch failed: origin/* may be stale (this only prunes less, never more)"
+  fetch_retry origin 2>/dev/null || echo "⚠ fetch failed: origin/* may be stale (this only prunes less, never more)"
   n=0; mb=0; skip=0
   while read -r w br; do
     [ -n "$br" ] || continue; name=$(basename "$w")
@@ -96,7 +113,8 @@ if [ "$cmd" = status ] || [ "$cmd" = prune ]; then
 fi
 
 if [ "$cmd" = fall ]; then
-  $G fetch -q origin || { echo "⛔ fetch failed: no verified remote, no fall"; exit 1; }
+  fetch_retry origin || { echo "⛔ fetch failed: no verified remote, no fall"; exit 1; }
+  $G fetch -q "$MEM" 2>/dev/null; memok=0; private "$MEM" && memok=1
   inwt=$($G worktree list --porcelain | awk '/^branch/{print $2}')
   n=0
   for br in $($G for-each-ref --format='%(refname)' "$FALL_GLOB"); do
@@ -106,16 +124,43 @@ if [ "$cmd" = fall ]; then
     d=$(fruited "$br") || continue
     age=$(age_days "$($G log -1 --format=%ct "$br")"); [ "$age" -ge "$FALL_DAYS" ] || continue
     b=${br#refs/heads/}; tip=$($G rev-parse "$br")
-    rtip=$($G ls-remote origin "$br" | cut -f1)
+    rtip=$($G ls-remote "$MEM" "$br" | cut -f1)
     if [ "$rtip" != "$tip" ]; then                                        # no remote branch, no fall: push first
-      if [ $apply = 1 ]; then $G push -q origin "$b:$b" || { echo "  ✗ push $b failed: it does not fall"; continue; }
+      [ $memok = 1 ] || { echo "  ✗ $b is not on $MEM, and $MEM is not a private remote: not pushed, it does not fall"; continue; }
+      if [ $apply = 1 ]; then $G push -q "$MEM" "$b:$b" || { echo "  ✗ push $b failed: it does not fall"; continue; }
       else echo "  ↑ $b needs a push before falling"; fi
     fi
     n=$((n+1))
-    if [ $apply = 1 ]; then $G branch -D "$b" >/dev/null && ring "FALL · $b · ${tip:0:9} · in $d · ${age}d · 0 G (ref; stays on the remote)" && echo "  🍂 $b"
+    if [ $apply = 1 ]; then $G branch -D "$b" >/dev/null && ring "FALL · $b · ${tip:0:9} · in $d · ${age}d · 0 G (ref; stays on $MEM)" && echo "  🍂 $b"
     else echo "  🍂? $b (${age}d, in $d)"; fi
   done
   [ $apply = 1 ] && ring "SUMMARY FALL · $n branches"; echo "FALLEN: $n $([ $apply = 1 ] || echo '[dry-run]')"
   exit 0
+fi
+if [ "$cmd" = unpublish ]; then
+  [ "$MEM" != origin ] && private "$MEM" || { echo "⛔ declare a PRIVATE remote first: git config roots.memoryRemote <remote>"; exit 1; }
+  L=$(mktemp -d); trap 'rm -rf "$L"' EXIT
+  $G fetch -q origin && $G fetch -q "$MEM" || { echo "⛔ fetch failed: nothing is deleted"; exit 1; }
+  $G ls-remote --heads origin > "$L/pub" && $G ls-remote "$MEM" > "$L/mem" && [ -s "$L/mem" ] || { echo "⛔ cannot read the remotes"; exit 1; }
+  cut -f1 "$L/mem" | sort -u | $G cat-file --batch-check | awk '$2=="commit"{print "^"$1}' > "$L/have"
+  : > "$L/save"; : > "$L/del"
+  while read -r tip ref; do
+    b=${ref#refs/heads/}; is_trunk "$ref" && continue
+    [[ "$b" =~ ^(claude|codex)[/-] ]] || continue
+    [ -n "${ONLY:-}" ] && [ "$b" != "$ONLY" ] && continue
+    [ -z "$( { echo "$tip"; cat "$L/have"; } | $G rev-list -n1 --stdin)" ] || echo "$tip:refs/unpublished/$b" >> "$L/save"
+    echo "$tip $ref" >> "$L/del"
+  done < "$L/pub"
+  echo "work branches on origin: $(wc -l < "$L/del") · with commits missing on $MEM: $(wc -l < "$L/save")"
+  [ $apply = 1 ] || { head -5 "$L/del" | sed 's/^/  🍂? /'; echo "[dry-run: add --apply]"; exit 0; }
+  split -l 100 "$L/save" "$L/s." ; for f in "$L"/s.*; do [ -s "$f" ] || continue
+    $G push -q "$MEM" $(cat "$f") || { echo "⛔ could not save on $MEM: nothing is deleted"; exit 1; }; done
+  $G ls-remote "$MEM" | cut -f1 | sort -u | $G cat-file --batch-check | awk '$2=="commit"{print "^"$1}' > "$L/have"
+  [ -z "$( { cut -d' ' -f1 "$L/del"; cat "$L/have"; } | $G rev-list -n1 --stdin)" ] || { echo "⛔ $MEM still lacks commits: nothing is deleted"; exit 1; }
+  n=0; split -l 100 "$L/del" "$L/d."; for f in "$L"/d.*; do [ -s "$f" ] || continue; a=()
+    while read -r tip ref; do a+=("--force-with-lease=$ref:$tip" ":$ref"); done < "$f"
+    if $G push -q origin "${a[@]}"; then n=$((n+$(wc -l < "$f"))); while read -r tip ref; do ring "UNPUBLISH · ${ref#refs/heads/} · ${tip:0:9} · stays on $MEM"; done < "$f"
+    else echo "  ✗ a batch was refused (a branch moved?): run it again"; fi; done
+  ring "SUMMARY UNPUBLISH · $n branches"; echo "UNPUBLISHED: $n"; exit 0
 fi
 echo "unknown command: $cmd"; exit 2

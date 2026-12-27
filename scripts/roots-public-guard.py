@@ -361,7 +361,7 @@ def main():
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--install", action="store_true")
     g.add_argument("--audit", nargs="?", const="HEAD", metavar="REF")
-    g.add_argument("--visibility", action="store_true")
+    g.add_argument("--visibility", nargs="?", const="origin", metavar="REMOTE")
     g.add_argument("--pre-push", nargs=2, metavar=("REMOTE", "URL"), help=argparse.SUPPRESS)
     a = ap.parse_args()
     try:
@@ -370,7 +370,7 @@ def main():
         if a.audit:
             return audit(a.audit)
         if a.visibility:
-            v = is_public(git("remote", "get-url", "--push", "origin").strip())
+            v = is_public(git("remote", "get-url", "--push", a.visibility).strip())
             print({True: "public", False: "private", None: "unknown"}[v])
             return 0
         return pre_push(a.pre_push[0], a.pre_push[1], sys.stdin)

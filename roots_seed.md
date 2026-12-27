@@ -13,6 +13,8 @@
 
 - **1.42** (24 December 2026) — **Sealed: kept in the system, unreadable if it leaks.** `roots-seal.py` keeps private material in a
   private repo with `age` and hybrid post-quantum encryption, **ML-KEM-768 + X25519** (X-Wing), one key per person; an agent can seal without being able to open (§ *Privacy*).
+  And `autopoda.sh` never pushes task branches to a public repo: they go to a private `roots.memoryRemote`, `unpublish` takes
+  back the ones already there, and a nightly run without network retries instead of giving up (§ *Autopoda*).
 - **1.41** (24 December 2026) — **Where each thing lives, and the same shape at every scale.** Three rings (this machine · private ·
   public) say where what is written may go: the kitchen of the work never reaches a public repo, and its backup is a **private**
   git. And the **fractal** rule: a person's forest, a client and a project have the same structure, each with its own `.roots/`
@@ -756,7 +758,7 @@ The `.roots/` structure is **tool-agnostic** and stands on its own, but persiste
 | `setupbranch.sh` | Adds a worktree for a branch (auto-detects existing/new) |
 | `dashboard.sh` | Launches the viewer (`tools/forest-dashboard`) pointing at the workspace |
 | `leaf-fall.sh` | Leaf fall: `status` · `sweep` · `compost` over `workbench/leaves/` (§ *Workbench*). **Warns, never blocks** |
-| `autopoda.sh` | Branch shedding: `status` · `prune` · `fall` `<tree>` — dry worktrees pruned at 14 days, local refs fall at 90, each leaving a ring with the GB recovered (§ *Autopoda*). Dry-run unless `--apply` |
+| `autopoda.sh` | Branch shedding: `status` · `prune` · `fall` · `unpublish` `<tree>` — dry worktrees pruned at 14 days, local refs fall at 90, each leaving a ring with the GB recovered (§ *Autopoda*). Dry-run unless `--apply` |
 | `work-claim.sh` | Work semaphore: `check` (`--self` probes the prober) · `take` · `touch` · `release` · `list` |
 | `sync-lock.sh` | Sync semaphore over a Tree's worktrees: `check` · `acquire` · `release` · `list` |
 | `roots-skills-save.py` | Saves in `.roots/` every skill and agent designed in a tool's folder, by itself (§ *Agents and skills*) |
@@ -1830,6 +1832,15 @@ A pruned branch **falls** when it has also been ≥ `FALL_DAYS` (90) without lig
 holds the same tip** — if it does not, it is pushed first; no verified remote, no fall. Only the local
 ref goes: the remote branch is the memory of the code and costs zero local bytes. With the tip from
 the ring, `git branch <name> <tip>` brings it back.
+
+**A public Tree keeps that memory elsewhere.** In a public repo the task branches are a list of clients, tickets
+and attempts. `git config roots.memoryRemote <remote>` names a **private** remote: `fall` looks and pushes there,
+never to origin. With no private remote, a branch that is missing on the server is not pushed and does not fall;
+if the server cannot say whether it is private, it counts as public. `autopoda.sh unpublish <tree>` takes the
+work branches already on a public origin off it, once the private remote holds every commit.
+
+A nightly run may start before the network is up: the fetch is retried (`NET_TRIES` 10 × `NET_SLEEP` 30 s) only
+when the network is what failed.
 
 ### The ring
 
